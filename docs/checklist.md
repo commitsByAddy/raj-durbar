@@ -18,7 +18,7 @@ Detailed steps: [dns-migration.md](dns-migration.md) (DNS, domain, email) ·
 - [x] Requirements agreed: [requirements.md](requirements.md) (PR #1)
 - [x] High-level design: [hld.md](hld.md) (PR #2)
 - [x] Website designs exported to `docs/design/`
-- [ ] DNS Terraform + runbook + this checklist reviewed and merged (PR #3)
+- [x] DNS Terraform + runbook + this checklist reviewed and merged (PR #3)
 
 ## Phase 1: AWS account and bootstrap
 
@@ -83,9 +83,9 @@ Runbook steps 6–7.
 - [x] ACM (us-east-1) shows the certificate **Issued** for apex, `www`, `staging` (18 Nov 2026)
 - [x] SES (London) → Identities → `rajdurbar.co.uk`: DKIM **Successful**
 - [x] SES custom MAIL FROM (`mail.rajdurbar.co.uk`) **Success**
-- [ ] SES production access requested. Date: ________
-- [ ] SES production access **approved**. Date: ________
-- [ ] Microsoft Defender → DKIM: the two CNAME values copied into `m365_dkim_cnames`, then applied
+- [x] SES production access requested (case 179504112000091)
+- [x] SES production access **approved** (status GRANTED, checked 2 Dec 2026)
+- [x] Microsoft Defender → DKIM: the two CNAME values copied into `m365_dkim_cnames`, then applied (records were live; config committed 2 Dec 2026)
 - [ ] M365 DKIM **enabled** in Defender; an email to Gmail shows **DKIM: PASS**
 - [ ] DMARC reports arriving at `info@` (zip attachments)
 - [ ] After 2–4 clean weeks: `dmarc_policy = "quarantine"` applied. Date: ________
