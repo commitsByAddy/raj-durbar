@@ -24,11 +24,11 @@ Detailed steps: [dns-migration.md](dns-migration.md) (DNS, domain, email) ·
 
 Mostly done earlier. Confirm each item still holds.
 
-- [ ] Root user has MFA and no access keys ([aws-setup §2](aws-setup.md#2-lock-down-root))
-- [ ] Identity Center login works: `aws sso login --profile rajdurbar`, then `aws sts get-caller-identity` shows the account
-- [ ] Bootstrap applied, and its state is in S3 (`infra/bootstrap/backend.tf` exists)
-- [ ] Budget and security alert emails confirmed (the *Confirm subscription* links were clicked)
-- [ ] GitHub repo variables set: `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `TF_STATE_BUCKET`
+- [x] Root user has MFA and no access keys ([aws-setup §2](aws-setup.md#2-lock-down-root))
+- [x] Identity Center login works: `aws sso login --profile rajdurbar`, then `aws sts get-caller-identity` shows the account
+- [x] Bootstrap applied, and its state is in S3 (`infra/bootstrap/backend.tf` exists)
+- [ ] Budget and security alert emails confirmed (the *Confirm subscription* links were clicked). 2 Dec: security-alert subscriptions had lapsed unconfirmed; re-create with `terraform apply` in `infra/bootstrap`, then click both links
+- [x] GitHub repo variables set: `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `TF_STATE_BUCKET`
 - [ ] GitHub environments `staging` and `production` exist, limited to `main`; `production` has you as required reviewer
 
 ⏸
@@ -96,10 +96,10 @@ Runbook steps 6–7.
 
 Runbook step 10. Start a few days after phase 2. Not within 30 days of the renewal date.
 
-- [ ] GoDaddy renewal date noted: ________ (OK to transfer now? Y/N)
-- [ ] GoDaddy auto-renew **off**
+- [x] GoDaddy renewal date noted: 3 Sep 2027 (OK to transfer now? Y)
+- [x] GoDaddy auto-renew **off** (2 Dec 2026; shows "Cancels 3 Sept 2027")
 - [ ] Registrant contact details correct at GoDaddy
-- [ ] Route 53 → Registered domains → **Transfer in** started (keep current nameservers; privacy on; auto-renew on)
+- [x] Route 53 → Registered domains → **Transfer in** started (keep current nameservers; privacy on; auto-renew on). 2 Dec 2026, operation 2010f9dc-42bc-4897-91ef-94efb1e358c6; registrant personal for now, change to SUNN FOODS LTD (15896793) after transfer
 - [ ] IPS tag changed at GoDaddy to the tag AWS specifies
 - [ ] AWS confirmation emails approved
 - [ ] Transfer complete: domain listed in Route 53 → Registered domains. Date: ________

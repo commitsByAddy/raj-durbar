@@ -1,0 +1,107 @@
+name: CI
+
+# Runs on every pull request and on main. Read-only: it never changes AWS.
+# Web (web/) and API (api/) build jobs get added here as those projects land.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_VERSION: 1.16.6
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  terraform-check:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Format
+        run: terraform fmt -check -recursive -diff infra
+
+      - name: Validate every root module
+        run: |
+          set -euo pipefail
+          for dir in infra/bootstrap infra/envs/*/; do
+            echo "::group::validate $dir"
+            terraform -chdir="$dir" init -backend=false -no-color
+            terraform -chdir="$dir" validate -no-color
+            echo "::endgroup::"
+          done
+
+  terraform-plan:
+    name: Terraform plan (${{ matrix.env }})
+    needs: terraform-check
+    runs-on: ubuntu-latest
+    # OIDC tokens aren't issued to pull requests from forks.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [shared, staging]
+    defaults:
+      run:
+        working-directory: infra/envs/${{ matrix.env }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # Read-only role (ReadOnlyAccess + state read/lock). Trusted only for
+      # pull requests and main in this repository.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-plan-${{ matrix.env }}-${{ github.run_id }}
+
+      - name: Init
+        run: terraform init -no-color -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform plan -no-color -detailed-exitcode -out=tfplan 2>&1 | tee plan.txt || code=$?
+          code=${code:-0}
+          # 0 = no changes, 2 = changes present (not a failure), 1 = error.
+          [ "$code" -eq 1 ] && exit 1
+          echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always() && steps.plan.outcome != 'skipped'
+        run: |
+          {
+            echo "### Terraform plan: \`${{ matrix.env }}\`"
+            echo
+            grep -E '^(Plan:|No changes\.|Error:)' plan.txt || true
+            echo
+            echo '<details><summary>Full plan</summary>'
+            echo
+            echo '```'
+            # Keep the summary under GitHub's 1 MiB limit.
+            head -c 900000 plan.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
