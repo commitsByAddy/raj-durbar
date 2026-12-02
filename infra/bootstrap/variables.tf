@@ -10,10 +10,20 @@ variable "project" {
   default     = "rajdurbar"
 }
 
-variable "github_repository" {
-  description = "GitHub repo allowed to deploy, as owner/name."
+variable "github_oidc_sub_prefix" {
+  description = <<-EOT
+    Start of the "sub" claim in this repo's GitHub OIDC tokens, without the
+    trailing ":". The repo uses immutable subjects (owner and repo IDs), so a
+    renamed or re-created repo can't reuse the roles. Check with:
+    gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  EOT
   type        = string
-  default     = "commitsByAddy/raj-durbar"
+  default     = "repo:commitsByAddy@35807082/raj-durbar@1433517549"
+
+  validation {
+    condition     = startswith(var.github_oidc_sub_prefix, "repo:") && !endswith(var.github_oidc_sub_prefix, ":")
+    error_message = "Use the sub_claim_prefix value, e.g. repo:owner@123/name@456, with no trailing colon."
+  }
 }
 
 variable "alert_emails" {

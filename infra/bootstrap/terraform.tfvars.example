@@ -8,5 +8,5 @@ alert_emails = [
 
 # Defaults, change only if needed:
 # region                = "eu-west-2"
-# github_repository     = "commitsByAddy/raj-durbar"
+# github_oidc_sub_prefix = "repo:commitsByAddy@35807082/raj-durbar@1433517549"
 # budget_thresholds_usd = [20, 40]
