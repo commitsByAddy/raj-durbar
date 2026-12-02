@@ -21,7 +21,7 @@ locals {
   boundary_name  = "${var.project}-workload-boundary"
   boundary_arn   = "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:policy${local.role_path}${local.boundary_name}"
   workload_roles = "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:role${local.role_path}*"
-  repo           = "repo:${var.github_repository}"
+  repo           = var.github_oidc_sub_prefix
   gha_role_arns = [
     "arn:${data.aws_partition.current.partition}:iam::${local.account_id}:role/github/*",
   ]
