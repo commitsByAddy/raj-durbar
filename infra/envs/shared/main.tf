@@ -57,7 +57,10 @@ module "dns" {
   website = { mode = "wix" }
 
   # Fill in from the Microsoft Defender portal to turn on M365 DKIM (runbook step 7.3).
-  m365_dkim_cnames = null
+  m365_dkim_cnames = {
+    selector1 = "selector1-rajdurbar-co-uk._domainkey.NETORGFT17301331.d-v1.dkim.mail.microsoft"
+    selector2 = "selector2-rajdurbar-co-uk._domainkey.NETORGFT17301331.d-v1.dkim.mail.microsoft"
+  }
 
   # Change to true once `nslookup -type=NS rajdurbar.co.uk 1.1.1.1` lists awsdns
   # servers (runbook step 6), then apply. Kept in the file, not passed with -var,
