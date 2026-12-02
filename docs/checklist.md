@@ -86,8 +86,8 @@ Runbook steps 6–7.
 - [x] SES production access requested (case 179504112000091)
 - [x] SES production access **approved** (status GRANTED, checked 2 Dec 2026)
 - [x] Microsoft Defender → DKIM: the two CNAME values copied into `m365_dkim_cnames`, then applied (records were live; config committed 2 Dec 2026)
-- [ ] M365 DKIM **enabled** in Defender; an email to Gmail shows **DKIM: PASS**
-- [ ] DMARC reports arriving at `info@` (zip attachments)
+- [x] M365 DKIM **enabled** in Defender; an email to Gmail shows **DKIM: PASS** (2 Dec 2026, selector1)
+- [x] DMARC reports arriving at `info@` (zip attachments): Google from 19 Nov, Microsoft from 27 Nov
 - [ ] After 2–4 clean weeks: `dmarc_policy = "quarantine"` applied. Date: ________
 
 ⏸
@@ -226,4 +226,5 @@ One line per session: date, what got done, anything to pick up next time.
 | 14 Nov 2026 | Requirements, HLD, DNS Terraform, runbook, checklist | Review PR #3, then Phase 1 checks and Phase 2 |
 | 17 Nov 2026 | Three code reviews, fixes merged (PR #3). Phase 2 steps 1–4: Wix records checked, Route 53 zone created, GoDaddy nameservers switched at 23:14 | Step 5 checks |
 | 18 Nov 2026 | Step 5 checks all pass (DNS, HTTPS, email SPF/DMARC pass, Outlook phone + desktop, Wix connected). Phase 2 done. Step 6: certificate ISSUED; SES DKIM and MAIL FROM verified | Step 7: SES production access request, M365 DKIM |
+| 2 Dec 2026 | SES production access confirmed granted. M365 DKIM CNAMEs recorded in config (PR #5). M365 DKIM enabled in Defender; Gmail shows DKIM pass. DMARC reports arriving | Phase 4 (check GoDaddy renewal date); from 16–30 Dec, review DMARC reports and set `dmarc_policy = "quarantine"` |
 | | | |
