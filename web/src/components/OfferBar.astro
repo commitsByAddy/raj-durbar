@@ -1,0 +1,182 @@
+---
+import Icon from './Icon.astro';
+import { offerBar, offers, site, bookHref } from '../data/site';
+
+interface Props {
+  /** The design shows the bar on phones only on the home page. */
+  showOnPhone?: boolean;
+}
+const { showOnPhone = false } = Astro.props;
+---
+
+<aside class:list={['offer-bar', 'on-accent', { 'hide-phone': !showOnPhone }]} aria-label="Current offer">
+  <div class="container offer-bar__inner">
+    <div>
+      <p class="offer-bar__title">{offerBar.title}</p>
+      <p class="offer-bar__sub">{offerBar.subline}</p>
+    </div>
+    <button type="button" class="btn btn--dark offer-bar__btn" aria-haspopup="dialog" data-open-dialog="offers-dialog">
+      See our offers
+    </button>
+  </div>
+</aside>
+
+<dialog id="offers-dialog" class="offers" aria-labelledby="offers-title">
+  <div class="offers__head">
+    <h2 id="offers-title">Our offers</h2>
+    <button type="button" class="btn btn--outline btn--sm" data-close-dialog>
+      <Icon name="close" /> Close
+    </button>
+  </div>
+  {
+    offers.map((o) => (
+      <section class:list={['offer-card', `offer-card--${o.style}`, { 'on-accent': o.style === 'accent' }]}>
+        <p class="offer-card__badge">{o.badge}</p>
+        <h3>{o.title}</h3>
+        <p>{o.body}</p>
+        {o.style === 'accent' ? (
+          <div class="offer-card__actions">
+            <a class="btn btn--dark" href={site.orderUrl} rel="noopener">
+              Order for collection
+            </a>
+            <a class="btn btn--outline offer-card__call" href={site.phone.href}>
+              <Icon name="phone" /> Call {site.phone.display}
+            </a>
+          </div>
+        ) : (
+          <a class="btn btn--outline-accent btn--block" href={bookHref}>
+            Book a table for this deal
+          </a>
+        )}
+      </section>
+    ))
+  }
+</dialog>
+
+<style>
+  .offer-bar {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .offer-bar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding-block: 18px;
+  }
+  .offer-bar__title {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .offer-bar__sub {
+    font-size: 18px;
+  }
+  .offer-bar__btn {
+    min-height: 56px;
+    padding: 0 32px;
+  }
+  @media (max-width: 899px) {
+    .offer-bar.hide-phone {
+      display: none;
+    }
+    .offer-bar__inner {
+      flex-direction: column;
+      align-items: stretch;
+      padding-block: 20px 22px;
+    }
+    .offer-bar__title {
+      font-size: 23px;
+    }
+  }
+
+  .offers {
+    width: min(720px, calc(100% - 24px));
+    max-height: calc(100% - 48px);
+    margin: 48px auto auto;
+    padding: 36px;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    line-height: 1.55;
+  }
+  .offers[open] {
+    display: grid;
+    align-content: start;
+    gap: 24px;
+  }
+  .offers__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .offers__head h2 {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .offer-card {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 28px;
+  }
+  .offer-card h3 {
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .offer-card--accent {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .offer-card--outline {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+  }
+  .offer-card__badge {
+    justify-self: start;
+    padding: 4px 14px;
+    font-size: 17px;
+    font-weight: 600;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .offer-card--outline .offer-card__badge {
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+  }
+  .offer-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .offer-card__actions .btn {
+    flex: 1 1 220px;
+  }
+  .offer-card__call {
+    border-color: var(--bg);
+    color: var(--bg);
+  }
+  .offer-card__call:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+  @media (max-width: 899px) {
+    .offers {
+      width: 100%;
+      max-width: none;
+      max-height: none;
+      height: 100%;
+      margin: 0;
+      padding: 20px;
+    }
+    .offers::backdrop {
+      background: var(--bg-deep);
+    }
+  }
+</style>

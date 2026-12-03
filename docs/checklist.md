@@ -137,8 +137,8 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 - [ ] CloudWatch alarms: API 5xx, DB CPU/storage, emailed to you
 
 **Website (`web/`, Astro + React)**
-- [ ] Project set up; fonts and styles from `docs/design/`
-- [ ] Home (with offers panel)
+- [x] Project set up; fonts and styles from `docs/design/`
+- [x] Home (with offers panel). Video, dish photos and review quote still to supply
 - [ ] Menu (loads from `/api/public/menu`, with static fallback)
 - [ ] Book a table (1-hour notice, 30-min slots, 1–8 guests, 9+ call, email required)
 - [ ] Our story

@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, bookHref } from '../data/site';
+---
+
+<Base title="Page not found" description="This page doesn't exist. Find our menu, book a table or call us.">
+  <section class="container not-found">
+    <p class="eyebrow">Page not found</p>
+    <h1>Sorry, that page <span class="accent-word">isn't</span> here.</h1>
+    <p>It may have moved. These should help:</p>
+    <div class="not-found__actions">
+      <a class="btn btn--primary" href="/menu">View the menu</a>
+      <a class="btn btn--outline" href={bookHref}>Book a table</a>
+      <a class="btn btn--outline-accent" href={site.phone.href}>Call {site.phone.display}</a>
+    </div>
+    <p><a href="/">Back to the home page</a></p>
+  </section>
+</Base>
+
+<style>
+  .not-found {
+    display: grid;
+    gap: 20px;
+    padding-block: 96px;
+  }
+  .not-found h1 {
+    font-size: clamp(44px, 6vw, 84px);
+    line-height: 1.02;
+  }
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  @media (max-width: 899px) {
+    .not-found {
+      padding-block: 48px;
+    }
+    .not-found__actions {
+      flex-direction: column;
+    }
+  }
+</style>

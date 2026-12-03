@@ -1,0 +1,36 @@
+---
+interface Props {
+  allergenText?: string;
+}
+const { allergenText = 'Allergen information available on request' } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <p>© Raj Durbar</p>
+    <p>{allergenText}</p>
+    <!-- Not in the design; UK GDPR needs the privacy notice to be easy to find. -->
+    <p><a href="/privacy">Privacy notice</a></p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 17px;
+  }
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 32px;
+    padding-block: 40px;
+  }
+  @media (max-width: 899px) {
+    .site-footer__inner {
+      flex-direction: column;
+      padding-block: 24px;
+    }
+  }
+</style>
