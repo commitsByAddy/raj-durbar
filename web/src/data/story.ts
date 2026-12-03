@@ -7,10 +7,16 @@ export type StoryPromise = { title: string; text: string };
 
 export const story = {
   /** Hero intro, 1–2 sentences on who you are. Falls back to the home page line. */
-  intro: null as string | null,
+  intro: "We're a family from Nepal, and where we come from, a meal is always for sharing. Raj Durbar is our table on The Broadway, New Haw, and you're welcome at it." as
+    | string
+    | null,
 
   /** "How it began": where the family comes from, why you opened, what a visit feels like. */
-  howItBegan: [] as string[],
+  howItBegan: [
+    'Our family comes from Nepal. Sharing a meal with family, friends and guests is deeply rooted in our tradition: food is how we welcome people, and how we bring them together.',
+    "We opened Raj Durbar because of that love of food, and to bring people together around it. Our kitchen cooks the Nepali dishes we grew up with alongside India's classics, so there's something for everyone at the table.",
+    'When you visit, we want it to feel like a home away from home: a warm welcome, good food, and time to enjoy it together.',
+  ] as string[],
 
   /** Founder quote for the "How it began" band. */
   quote: null as { text: string; by: string } | null,
@@ -31,7 +37,7 @@ export const story = {
   ],
 
   /** "The people behind the food": up to three people. */
-  people: [] as Person[],
+  people: [{ name: 'Shiva Kandel', role: 'Founder' }] as Person[],
 
   /** "What we promise": titles from the design, text to confirm. */
   promises: [] as StoryPromise[],

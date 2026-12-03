@@ -72,7 +72,13 @@ const hasHistory = story.howItBegan.length > 0 || story.quote !== null;
           <div class="people__grid">
             {story.people.map((p) => (
               <article class="person">
-                <div class="person__photo" aria-hidden="true" />
+                <div class="person__photo" aria-hidden="true">
+                  {p.name
+                    .split(' ')
+                    .map((w) => w[0])
+                    .join('')
+                    .slice(0, 2)}
+                </div>
                 <div>
                   <h3>{p.name}</h3>
                   <p class="person__role">{p.role}</p>
@@ -170,6 +176,7 @@ const hasHistory = story.howItBegan.length > 0 || story.quote !== null;
     display: grid;
     gap: 18px;
     align-content: start;
+    max-width: 680px;
   }
   .began h2 {
     font-size: 52px;
@@ -252,9 +259,16 @@ const hasHistory = story.howItBegan.length > 0 || story.quote !== null;
     align-content: start;
   }
   .person__photo {
+    display: grid;
+    place-items: center;
+    width: min(220px, 100%);
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--placeholder);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 700;
   }
   .person h3 {
     font-size: 32px;
@@ -384,6 +398,7 @@ const hasHistory = story.howItBegan.length > 0 || story.quote !== null;
     }
     .person__photo {
       width: 96px;
+      font-size: 34px;
     }
     .person h3 {
       font-size: 28px;
