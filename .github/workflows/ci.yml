@@ -22,7 +22,7 @@ env:
 
 jobs:
   web:
-    name: Website type-check + build
+    name: Website type-check, test + build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +38,7 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - run: npm run build
 
   terraform-check:

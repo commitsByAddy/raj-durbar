@@ -26,16 +26,26 @@ export const nav: NavItem[] = [
 
 export const bookHref = '/book';
 
-// Day 0 = Sunday, matching Date.getDay().
+/** Minutes after midnight. Day 0 = Sunday, matching Date.getDay(). */
+export type DayHours = { open: number; close: number };
+
+// Requirements 2.2. Bank holidays use that weekday's hours.
+export const hoursByDay: Record<number, DayHours> = {
+  0: { open: 17 * 60, close: 22 * 60 },
+  1: { open: 17 * 60 + 30, close: 22 * 60 + 30 },
+  2: { open: 17 * 60 + 30, close: 22 * 60 + 30 },
+  3: { open: 17 * 60 + 30, close: 22 * 60 + 30 },
+  4: { open: 17 * 60 + 30, close: 22 * 60 + 30 },
+  5: { open: 17 * 60, close: 23 * 60 },
+  6: { open: 17 * 60, close: 23 * 60 },
+};
+
+// Display order and grouping from the design.
 export const openingHours = [
   { days: 'Fri & Sat', hours: '5–11 pm', dayNumbers: [5, 6] },
   { days: 'Sun', hours: '5–10 pm', dayNumbers: [0] },
   { days: 'Mon–Thu', hours: '5:30–10:30 pm', dayNumbers: [1, 2, 3, 4] },
 ] as const;
-
-export function hoursForDay(day: number): string {
-  return openingHours.find((h) => (h.dayNumbers as readonly number[]).includes(day))?.hours ?? '';
-}
 
 export const offerBar = {
   title: '10% off every collection order',
