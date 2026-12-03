@@ -139,8 +139,8 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 **Website (`web/`, Astro + React)**
 - [x] Project set up; fonts and styles from `docs/design/`
 - [x] Home (with offers panel). Video, dish photos and review quote still to supply
-- [ ] Menu (loads from `/api/public/menu`, with static fallback)
-- [ ] Book a table (1-hour notice, 30-min slots, 1–8 guests, 9+ call, email required)
+- [ ] Menu (loads from `/api/public/menu`, with static fallback). Static page done (all 119 dishes); API loading comes with the API
+- [ ] Book a table (1-hour notice, 30-min slots, 1–8 guests, 9+ call, email required). Page + form done and tested; needs the API to accept requests
 - [ ] Our story
 - [ ] Find us (address, hours, last orders 30 min, parking, train, step-free and accessible toilet)
 - [ ] Private dining and catering: "Call us" with click-to-call

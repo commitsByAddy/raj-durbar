@@ -1,0 +1,175 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import BookingForm from '../components/BookingForm.tsx';
+import { site, openingHours } from '../data/site';
+---
+
+<Base
+  title="Book a table"
+  description="Request a table at Raj Durbar in New Haw. Choose a day, a time and how many of you are coming, and we'll email you to confirm."
+  current="/book"
+>
+  <section class="book-hero" aria-labelledby="book-title">
+    <div class="container book-hero__inner">
+      <h1 id="book-title">Book a table</h1>
+      <p>
+        <span class="hide-phone">Choose a day, a time and how many of you are coming.</span>
+        <span class="show-phone">Pick a day, time and party size.</span>
+        We'll email you to confirm.
+      </p>
+    </div>
+  </section>
+
+  <div class="container book-layout">
+    <div class="book-layout__form">
+      <a class="btn btn--outline-accent btn--block show-phone call-to-book" href={site.phone.href}>
+        <Icon name="phone" /> Or call to book
+      </a>
+      <!-- Rendered in the browser only: the times depend on today's date. -->
+      <BookingForm client:only="react" phoneDisplay={site.phone.display} phoneHref={site.phone.href}>
+        <div slot="fallback" class="book-fallback">
+          <p>Loading the booking form…</p>
+          <noscript>
+            <p>
+              The booking form needs JavaScript. You can call us on <a href={site.phone.href}>{site.phone.display}</a> to book.
+            </p>
+          </noscript>
+        </div>
+      </BookingForm>
+    </div>
+
+    <aside class="book-aside hide-phone" aria-label="Other ways to book">
+      <section class="aside-card aside-card--outline">
+        <h2 class="aside-card__display">Rather speak to us?</h2>
+        <p>Call and we'll book you in straight away.</p>
+        <a class="aside-card__phone" href={site.phone.href}>{site.phone.display}</a>
+      </section>
+      <section class="aside-card">
+        <h2>Opening hours</h2>
+        {
+          openingHours.map((h) => (
+            <p>
+              {h.days} {h.hours}
+            </p>
+          ))
+        }
+        <p><a href="/find-us">Full hours and directions <span aria-hidden="true">→</span></a></p>
+      </section>
+      <section class="aside-card">
+        <h2>Private dining &amp; catering</h2>
+        <p>Birthdays, family gatherings and celebrations, with a set menu if you'd like one. We cater for events too.</p>
+        <p><a href={site.phone.href}>Call us about private dining or catering</a></p>
+      </section>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .show-phone {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .hide-phone {
+      display: none !important;
+    }
+    .show-phone {
+      display: revert;
+    }
+    a.show-phone {
+      display: flex;
+    }
+  }
+
+  .book-hero {
+    background: var(--bg-raised);
+    border-top: 1px solid var(--border);
+  }
+  .book-hero__inner {
+    display: grid;
+    gap: 14px;
+    padding-block: 64px 48px;
+  }
+  .book-hero h1 {
+    font-size: clamp(56px, 6vw, 84px);
+    line-height: 1;
+  }
+  .book-hero p {
+    max-width: 680px;
+    font-size: 21px;
+  }
+
+  .book-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 48px;
+    padding-block: 56px 96px;
+  }
+  .book-layout__form {
+    flex: 999 1 560px;
+    min-width: 0;
+  }
+  .book-aside {
+    flex: 1 1 320px;
+    display: grid;
+    gap: 24px;
+  }
+  .aside-card {
+    display: grid;
+    gap: 10px;
+    padding: 32px;
+    background: var(--bg-raised);
+  }
+  .aside-card h2 {
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .aside-card--outline {
+    background: none;
+    border: 2px solid var(--accent);
+  }
+  .aside-card h2.aside-card__display {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .aside-card p {
+    color: var(--text-muted);
+  }
+  .aside-card__phone {
+    font-size: 30px;
+    font-weight: 600;
+  }
+  .book-fallback {
+    padding: 40px;
+    background: var(--bg-raised);
+  }
+
+  @media (max-width: 899px) {
+    .book-hero__inner {
+      padding-block: 28px 24px;
+    }
+    .book-hero h1 {
+      font-size: 50px;
+    }
+    .book-hero p {
+      font-size: 19px;
+    }
+    .book-layout {
+      display: block;
+      padding-block: 20px 0;
+    }
+    .call-to-book {
+      font-weight: 600;
+    }
+    .book-fallback {
+      margin-top: 24px;
+      padding: 24px 0;
+      background: none;
+    }
+  }
+</style>

@@ -211,7 +211,10 @@ records back to Wix.
 
 - Cookie-free analytics
 - Google Maps embed and link to Google reviews on Find Us
-- Link out to an online ordering / delivery platform
+- ~~Link out to an online ordering / delivery platform~~ **Moved into v1 (decided 3 Dec 2026):**
+  every "Order online" button links to the existing letsorder.uk shop (`https://3554.letsorder.uk/`,
+  set once in `web/src/data/site.ts`) so customers can keep ordering. Ordering built into this site
+  comes in v3 or v4.
 - Contact / enquiry form, emailed to the restaurant
 - **Private dining and catering enquiry form:** date, guest numbers, event type, contact details,
   and message, emailed to `info@rajdurbar.co.uk`. Same 12-month retention and deletion rules as
