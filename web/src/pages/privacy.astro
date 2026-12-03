@@ -1,0 +1,252 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+
+// Facts come from docs/requirements.md (sections 5 and 2.2) and docs/hld.md.
+// Change them there and here together.
+const updated = '3 December 2026';
+const company = {
+  name: 'SUNN FOODS LTD',
+  number: '15896793',
+  address: '31 The Broadway, New Haw, Addlestone, KT15 3EU',
+};
+---
+
+<Base
+  title="Privacy notice"
+  description="How Raj Durbar uses the details you give us when you book a table: what we collect, why, who helps us, how long we keep it and your rights."
+  current="/privacy"
+>
+  <article class="container privacy">
+    <header class="privacy__head">
+      <h1>Privacy notice</h1>
+      <p class="privacy__lead">
+        This explains what we do with your details when you use this website or book a table with us. The short version: we
+        only ask for what we need to look after your booking, we don't use tracking cookies, and we delete your details 12
+        months after your visit.
+      </p>
+      <p class="privacy__updated">Last updated {updated}</p>
+    </header>
+
+    <nav class="privacy__toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#what">What we collect and why</a></li>
+        <li><a href="#notes">Allergies and access needs</a></li>
+        <li><a href="#who-helps">Who helps us</a></li>
+        <li><a href="#how-long">How long we keep it</a></li>
+        <li><a href="#cookies">Cookies</a></li>
+        <li><a href="#rights">Your rights</a></li>
+        <li><a href="#complaints">Complaints</a></li>
+      </ol>
+    </nav>
+
+    <section id="who">
+      <h2>Who we are</h2>
+      <p>
+        Raj Durbar is run by <strong>{company.name}</strong>, a company registered in England and Wales (company number
+        {company.number}), registered office {company.address}. We are the "controller" of the personal details described
+        here.
+      </p>
+      <p>
+        For anything about your data, email <a href={`mailto:${site.email}`}>{site.email}</a> or call
+        <a href={site.phone.href}>{site.phone.display}</a>.
+      </p>
+    </section>
+
+    <section id="what">
+      <h2>What we collect and why</h2>
+      <h3>When you book a table</h3>
+      <p>We ask for:</p>
+      <ul>
+        <li>the date, time and number of guests;</li>
+        <li>your name, email address and phone number;</li>
+        <li>anything you choose to tell us in "Anything we should know?".</li>
+      </ul>
+      <p>
+        We use these to consider and manage your booking: to send you emails when we receive, confirm, decline or change it,
+        to call you if something about your table needs sorting out, and to have your table ready when you arrive. Our
+        legal basis is that you've asked us to reserve a table (taking steps at your request before a contract). If you
+        don't give us these details, we can't take the booking online, but you can always call us.
+      </p>
+      <h3>When you call or email us</h3>
+      <p>
+        If you book by phone, we record the same booking details in the same system, and they follow the same rules. Emails
+        you send us are kept in our mailbox so we can reply and keep track of what was agreed.
+      </p>
+      <h3>When you visit the website</h3>
+      <p>
+        We don't use analytics or advertising tools, and we don't build a profile of you. Like any website, our servers
+        briefly process your IP address to send you the pages and to stop abuse of the booking form (for example, too many
+        requests from one address). We don't store it with your booking.
+      </p>
+      <h3>Ordering online</h3>
+      <p>
+        "Order online" takes you to our ordering partner at <a href={site.orderUrl} rel="noopener">letsorder.uk</a>. They
+        handle your order and payment, and their own privacy notice applies there.
+      </p>
+    </section>
+
+    <section id="notes">
+      <h2>Allergies and access needs</h2>
+      <p>
+        You might tell us about an allergy, a dietary need or that you use a wheelchair. This can count as information about
+        your health. It's entirely up to you whether to share it. If you do, we use it only to look after you on the day,
+        and it's deleted with the rest of your booking. You can ask us to remove it at any time.
+      </p>
+    </section>
+
+    <section id="who-helps">
+      <h2>Who helps us</h2>
+      <p>We don't sell or share your details for marketing. A few companies process them for us, under contract:</p>
+      <ul>
+        <li>
+          <strong>Amazon Web Services</strong>: hosts this website and the booking system, and sends booking emails. Your
+          booking details are stored in AWS's London data centres.
+        </li>
+        <li>
+          <strong>Microsoft</strong>: runs our email mailbox ({site.email}), so it holds any emails you send us and our replies.
+        </li>
+      </ul>
+      <p>
+        Where a provider may access data from outside the UK, it does so under safeguards approved under UK data protection
+        law. We'd only share your details with anyone else if the law required it.
+      </p>
+    </section>
+
+    <section id="how-long">
+      <h2>How long we keep it</h2>
+      <ul>
+        <li>
+          <strong>Bookings:</strong> we keep your details for <strong>12 months after the booking date</strong>, so we can
+          deal with any questions or complaints and recognise you when you come back. After that, an automatic daily process
+          removes your name, email, phone number and notes. We keep only anonymous figures (date, time, number of guests) to
+          help plan staffing.
+        </li>
+        <li>
+          This applies to every booking, including ones that were declined or cancelled.
+        </li>
+        <li>
+          <strong>Backups:</strong> our database is backed up automatically, and backups are kept for 7 days. Details we've
+          deleted can stay in a backup until it expires.
+        </li>
+      </ul>
+    </section>
+
+    <section id="cookies">
+      <h2>Cookies</h2>
+      <p>
+        The public website doesn't set any cookies, so there's no cookie banner. The staff area uses one cookie to keep staff
+        signed in; it's strictly necessary and doesn't track anyone.
+      </p>
+    </section>
+
+    <section id="rights">
+      <h2>Your rights</h2>
+      <p>You can ask us to:</p>
+      <ul>
+        <li>give you a copy of the details we hold about you;</li>
+        <li>correct anything that's wrong;</li>
+        <li>delete your details (we can do this straight away);</li>
+        <li>restrict or stop using your details, or give them to you in a portable format, where the law allows.</li>
+      </ul>
+      <p>
+        Email <a href={`mailto:${site.email}`}>{site.email}</a> or call <a href={site.phone.href}>{site.phone.display}</a>.
+        It's free, and we'll reply within one month. We may ask you to confirm who you are first.
+      </p>
+    </section>
+
+    <section id="complaints">
+      <h2>Complaints</h2>
+      <p>
+        Please tell us first if you're unhappy with how we've handled your details, and we'll try to put it right. You can
+        also complain to the Information Commissioner's Office (ICO) at
+        <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk/make-a-complaint</a> or on 0303 123 1113.
+      </p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .privacy {
+    display: grid;
+    gap: 48px;
+    max-width: 820px;
+    padding-block: 64px 96px;
+  }
+  .privacy__head {
+    display: grid;
+    gap: 16px;
+  }
+  .privacy h1 {
+    font-size: clamp(50px, 6vw, 84px);
+    line-height: 1;
+  }
+  .privacy__lead {
+    font-size: 21px;
+  }
+  .privacy__updated {
+    color: var(--text-muted);
+    font-size: 17px;
+  }
+  .privacy__toc {
+    padding: 24px 28px;
+    background: var(--bg-raised);
+  }
+  .privacy__toc h2 {
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .privacy__toc ol {
+    margin: 10px 0 0;
+    padding-left: 1.4em;
+    columns: 2 260px;
+    column-gap: 32px;
+  }
+  .privacy section {
+    display: grid;
+    gap: 14px;
+    scroll-margin-top: 24px;
+  }
+  .privacy h2 {
+    font-size: 40px;
+  }
+  .privacy h3 {
+    margin-top: 8px;
+    font-family: var(--font-body);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .privacy p,
+  .privacy li {
+    color: var(--text-muted);
+  }
+  .privacy strong {
+    color: var(--text);
+  }
+  .privacy ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-left: 1.2em;
+  }
+  @media (max-width: 899px) {
+    .privacy {
+      gap: 36px;
+      padding-block: 32px 48px;
+    }
+    .privacy__lead {
+      font-size: 19px;
+    }
+    .privacy h2 {
+      font-size: 32px;
+    }
+    .privacy__toc {
+      padding: 20px;
+    }
+  }
+</style>
