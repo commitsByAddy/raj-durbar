@@ -1,0 +1,405 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, bookHref } from '../data/site';
+import { story, defaultIntro } from '../data/story';
+
+const intro = story.intro ?? defaultIntro;
+const hasHistory = story.howItBegan.length > 0 || story.quote !== null;
+---
+
+<Base
+  title="Our story"
+  description="Raj Durbar brings two kitchens to one table: Indian tandoor and curries alongside Nepali momo and dal bhat, in New Haw."
+  current="/our-story"
+>
+  <section class="container story-hero" aria-labelledby="story-title">
+    <div class="story-hero__text">
+      <p class="eyebrow story-hero__eyebrow">Our story</p>
+      <h1 id="story-title">A family table, <br class="hide-phone" /><span class="accent-word">two</span> homelands.</h1>
+      <div class="arch arch--phone show-phone" aria-hidden="true"></div>
+      <p class="story-hero__intro">{intro}</p>
+    </div>
+    <div class="arch hide-phone" aria-hidden="true"></div>
+  </section>
+
+  {
+    hasHistory && (
+      <section class="band" aria-labelledby="began-title">
+        <div class="container began">
+          <div class="began__text">
+            <h2 id="began-title">How it began</h2>
+            {story.howItBegan.map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+          {story.quote && (
+            <figure class="quote">
+              <span class="quote__mark" aria-hidden="true">
+                “
+              </span>
+              <blockquote>
+                <p>{story.quote.text}</p>
+              </blockquote>
+              <figcaption>{story.quote.by}</figcaption>
+            </figure>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="container kitchens" aria-labelledby="kitchens-title">
+    <h2 id="kitchens-title">Two kitchens, one table</h2>
+    <div class="kitchens__grid">
+      {
+        story.kitchens.map((k) => (
+          <article class="kitchen">
+            <div class="kitchen__photo" aria-hidden="true" />
+            <h3>{k.title}</h3>
+            <p class="hide-phone">{k.text}</p>
+            <p class="show-phone">{k.short}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    story.people.length > 0 && (
+      <section class="band" aria-labelledby="people-title">
+        <div class="container people">
+          <h2 id="people-title">The people behind the food</h2>
+          <div class="people__grid">
+            {story.people.map((p) => (
+              <article class="person">
+                <div class="person__photo" aria-hidden="true" />
+                <div>
+                  <h3>{p.name}</h3>
+                  <p class="person__role">{p.role}</p>
+                  {p.line && <p class="person__line hide-phone">{p.line}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    story.promises.length > 0 && (
+      <section class="container promises" aria-labelledby="promise-title">
+        <h2 id="promise-title">What we promise</h2>
+        <div class="promises__grid">
+          {story.promises.map((p) => (
+            <div class="promise">
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="cta on-accent" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <h2 id="cta-title">Come and eat with us</h2>
+      <div class="cta__actions">
+        <a class="btn btn--dark" href={bookHref}>Book a table</a>
+        <a class="btn cta__outline" href={site.orderUrl} rel="noopener">Order online</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .show-phone {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .hide-phone {
+      display: none !important;
+    }
+    .show-phone {
+      display: revert;
+    }
+  }
+
+  .story-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    align-items: center;
+    gap: 64px;
+    padding-block: 56px 96px;
+  }
+  .story-hero__text {
+    display: grid;
+    gap: 20px;
+  }
+  .story-hero__eyebrow {
+    font-weight: 600;
+  }
+  .story-hero h1 {
+    font-size: clamp(52px, 6vw, 88px);
+    line-height: 1.02;
+  }
+  .story-hero__intro {
+    max-width: 540px;
+    font-size: 21px;
+    line-height: 1.65;
+  }
+  .arch {
+    aspect-ratio: 4 / 5;
+    background: var(--placeholder);
+    border: 1px solid #6e2c38;
+    border-radius: 240px 240px 8px 8px;
+  }
+
+  .band {
+    background: var(--bg-raised);
+    border-block: 1px solid var(--border);
+  }
+  .began {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 64px;
+    padding-block: 96px;
+  }
+  .began__text {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+  .began h2 {
+    font-size: 52px;
+  }
+  .began__text p {
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+  .quote {
+    margin: 0;
+    align-self: center;
+  }
+  .quote__mark {
+    display: block;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 120px;
+    line-height: 0.6;
+  }
+  .quote blockquote {
+    margin: 16px 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 40px;
+    line-height: 1.25;
+  }
+  .quote figcaption {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .kitchens,
+  .promises {
+    display: grid;
+    gap: 40px;
+    padding-block: 96px;
+  }
+  .kitchens h2,
+  .people h2,
+  .promises h2 {
+    font-size: clamp(40px, 4.5vw, 60px);
+  }
+  .kitchens__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 48px;
+  }
+  .kitchen {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .kitchen__photo {
+    aspect-ratio: 3 / 2;
+    margin-bottom: 8px;
+    background: var(--placeholder);
+  }
+  .kitchen h3 {
+    font-size: 36px;
+    font-weight: 700;
+  }
+  .kitchen p {
+    color: var(--text-muted);
+  }
+
+  .people {
+    display: grid;
+    gap: 40px;
+    padding-block: 96px;
+  }
+  .people__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 36px;
+  }
+  .person {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .person__photo {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--placeholder);
+  }
+  .person h3 {
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .person__role {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .person__line {
+    color: var(--text-muted);
+  }
+
+  .promises__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 36px;
+  }
+  .promise {
+    display: grid;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 2px solid var(--accent);
+  }
+  .promise h3 {
+    font-family: var(--font-body);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .promise p {
+    color: var(--text-muted);
+  }
+
+  .cta {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .cta__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 56px;
+  }
+  .cta h2 {
+    font-size: 48px;
+    font-weight: 700;
+  }
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .cta__outline {
+    border-color: var(--bg);
+    color: var(--bg);
+  }
+  .cta__outline:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  @media (max-width: 899px) {
+    .story-hero {
+      display: block;
+      padding-block: 32px 36px;
+    }
+    .story-hero__text {
+      gap: 16px;
+    }
+    .story-hero__eyebrow {
+      font-size: 18px;
+    }
+    .story-hero h1 {
+      font-size: 50px;
+    }
+    .story-hero__intro {
+      font-size: 20px;
+      line-height: 1.6;
+    }
+    .arch--phone {
+      height: 340px;
+      aspect-ratio: auto;
+      border-radius: 170px 170px 6px 6px;
+    }
+    .began,
+    .kitchens,
+    .people,
+    .promises {
+      gap: 22px;
+      padding-block: 36px;
+    }
+    .began h2,
+    .kitchens h2,
+    .people h2,
+    .promises h2 {
+      font-size: 38px;
+    }
+    .quote {
+      padding-top: 20px;
+      border-top: 2px solid var(--accent);
+    }
+    .quote__mark {
+      display: none;
+    }
+    .quote blockquote {
+      margin-top: 0;
+      font-size: 30px;
+    }
+    .kitchens__grid {
+      gap: 28px;
+    }
+    .kitchen__photo {
+      height: 200px;
+      aspect-ratio: auto;
+    }
+    .kitchen h3 {
+      font-size: 30px;
+    }
+    .people__grid {
+      gap: 20px;
+    }
+    .person {
+      grid-template-columns: 96px 1fr;
+      align-items: center;
+    }
+    .person__photo {
+      width: 96px;
+    }
+    .person h3 {
+      font-size: 28px;
+    }
+    .promise h3 {
+      font-size: 22px;
+    }
+    .cta__inner {
+      display: grid;
+      padding-block: 28px;
+    }
+    .cta h2 {
+      font-size: 36px;
+    }
+    .cta__actions {
+      display: grid;
+    }
+  }
+</style>
