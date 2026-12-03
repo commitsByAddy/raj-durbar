@@ -81,27 +81,25 @@ jobs:
 
       - name: Plan
         id: plan
+        # Full output stays in plan.txt on the runner (public repo: logs are public).
         run: |
-          set -o pipefail
-          terraform plan -no-color -detailed-exitcode -out=tfplan 2>&1 | tee plan.txt || code=$?
+          terraform plan -no-color -detailed-exitcode -out=tfplan > plan.txt 2>&1 || code=$?
           code=${code:-0}
+          grep -E '^(Plan:|No changes\.)' plan.txt || true
           # 0 = no changes, 2 = changes present (not a failure), 1 = error.
-          [ "$code" -eq 1 ] && exit 1
+          if [ "$code" -eq 1 ]; then
+            grep -A6 -E '^Error:' plan.txt || echo "terraform plan failed"
+            exit 1
+          fi
           echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
+      # The repo is public, so only the one-line result is published. Run the
+      # plan locally to see the details.
       - name: Summary
         if: always() && steps.plan.outcome != 'skipped'
         run: |
           {
             echo "### Terraform plan: \`${{ matrix.env }}\`"
             echo
-            grep -E '^(Plan:|No changes\.|Error:)' plan.txt || true
-            echo
-            echo '<details><summary>Full plan</summary>'
-            echo
-            echo '```'
-            # Keep the summary under GitHub's 1 MiB limit.
-            head -c 900000 plan.txt
-            echo '```'
-            echo '</details>'
+            grep -E '^(Plan:|No changes\.)' plan.txt || echo "Plan failed. Run it locally to see why."
           } >> "$GITHUB_STEP_SUMMARY"
