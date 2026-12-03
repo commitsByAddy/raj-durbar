@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on every pull request and on main. Read-only: it never changes AWS.
-# Web (web/) and API (api/) build jobs get added here as those projects land.
+# The API (api/) build job gets added here when that project lands.
 
 on:
   pull_request:
@@ -21,6 +21,25 @@ env:
   TF_INPUT: "false"
 
 jobs:
+  web:
+    name: Website type-check + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
   terraform-check:
     name: Terraform fmt + validate
     runs-on: ubuntu-latest

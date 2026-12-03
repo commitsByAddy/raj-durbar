@@ -1,0 +1,268 @@
+---
+import Icon from './Icon.astro';
+import { nav, site, bookHref, openingHours } from '../data/site';
+
+interface Props {
+  /** Path of the current page, e.g. "/menu", to mark the active link. */
+  current?: string;
+}
+const { current = '/' } = Astro.props;
+const isCurrent = (href: string) => current === href;
+const phoneNav = [{ href: '/', label: 'Home', phoneLabel: 'Home' }, nav[0], { href: bookHref, label: 'Book a table', phoneLabel: 'Book a table' }, nav[1], nav[2]];
+const hoursJson = JSON.stringify(openingHours.map((h) => ({ d: h.dayNumbers, h: h.hours })));
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="logo" href="/" aria-current={isCurrent('/') ? 'page' : undefined}>
+      Raj <span>Durbar</span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Main">
+      {
+        nav.map((item) => (
+          <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="desktop-actions">
+      <a class="btn btn--outline-accent btn--sm" href={site.phone.href}>
+        <Icon name="phone" size={18} /> Call {site.phone.display}
+      </a>
+      <a
+        class:list={['btn', 'btn--sm', isCurrent(bookHref) ? 'btn--cream' : 'btn--outline']}
+        href={bookHref}
+        aria-current={isCurrent(bookHref) ? 'page' : undefined}
+      >
+        Book a table
+      </a>
+      <a class="btn btn--primary btn--sm" href={site.orderUrl} rel="noopener">Order online</a>
+    </div>
+
+    <div class="phone-actions">
+      <a class="icon-btn" href={site.phone.href} aria-label={`Call ${site.name}`}>
+        <Icon name="phone" size={22} />
+      </a>
+      <button type="button" class="btn btn--outline btn--sm" aria-haspopup="dialog" data-open-dialog="site-menu">
+        <Icon name="menu" /> Menu
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog id="site-menu" class="phone-menu" aria-label="Site menu">
+  <div class="phone-menu__top">
+    <span class="logo" aria-hidden="true">Raj <span>Durbar</span></span>
+    <button type="button" class="btn btn--outline btn--sm" data-close-dialog>
+      <Icon name="close" /> Close
+    </button>
+  </div>
+  <nav aria-label="Main">
+    {
+      phoneNav.map((item) => (
+        <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+          {item.phoneLabel}
+          <span aria-hidden="true">→</span>
+        </a>
+      ))
+    }
+  </nav>
+  <div class="phone-menu__buttons">
+    <a class="btn btn--primary btn--block" href={site.orderUrl} rel="noopener">Order online</a>
+    <a class="btn btn--outline-accent btn--block" href={site.phone.href}>
+      <Icon name="phone" /> Call {site.phone.display}
+    </a>
+  </div>
+  <div class="phone-menu__today">
+    <p class="phone-menu__label">Open today</p>
+    <p class="phone-menu__hours" data-today-hours data-hours={hoursJson}>
+      <a href="/find-us">See opening hours</a>
+    </p>
+    <p class="phone-menu__address">{site.address.oneLine}</p>
+  </div>
+</dialog>
+
+<script>
+  // Today's hours in UK time. Without JS the "See opening hours" link stays.
+  const el = document.querySelector<HTMLElement>('[data-today-hours]');
+  if (el?.dataset.hours) {
+    const rows: { d: number[]; h: string }[] = JSON.parse(el.dataset.hours);
+    const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'Europe/London' }).format(new Date());
+    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
+    const today = rows.find((r) => r.d.includes(day));
+    if (today) el.textContent = today.h;
+  }
+</script>
+
+<style>
+  .site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding-block: 24px;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .logo span {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .desktop-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+  }
+  .desktop-nav a {
+    padding: 10px 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .desktop-nav a:hover {
+    color: var(--accent-hover);
+  }
+  .desktop-nav a[aria-current='page'] {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 8px;
+    text-decoration-thickness: 2px;
+  }
+  .desktop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .desktop-actions .btn--primary {
+    padding: 0 20px;
+  }
+  .btn--cream {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .phone-actions {
+    display: none;
+    gap: 8px;
+  }
+  .phone-actions .btn {
+    padding: 0 16px;
+  }
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+  }
+
+  @media (max-width: 899px) {
+    .site-header {
+      border-bottom: 1px solid var(--border);
+    }
+    .site-header__inner {
+      flex-wrap: nowrap;
+      padding-block: 14px;
+    }
+    .logo {
+      font-size: 32px;
+      letter-spacing: 0;
+    }
+    .desktop-nav,
+    .desktop-actions {
+      display: none;
+    }
+    .phone-actions {
+      display: flex;
+    }
+  }
+
+  .phone-menu {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  .phone-menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-menu__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .phone-menu__top .btn {
+    padding: 0 16px;
+  }
+  .phone-menu nav {
+    padding-block: 8px;
+  }
+  .phone-menu nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    padding: 0 20px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 32px;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+    border-left: 6px solid transparent;
+  }
+  .phone-menu nav a span {
+    font-family: var(--font-body);
+    font-size: 24px;
+  }
+  .phone-menu nav a[aria-current='page'] {
+    color: var(--accent);
+    background: var(--bg-raised);
+    border-left-color: var(--accent);
+  }
+  .phone-menu__buttons {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+  }
+  .phone-menu__today {
+    margin-top: auto;
+    padding: 24px 20px;
+    background: var(--bg-raised);
+  }
+  .phone-menu__label {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .phone-menu__hours {
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .phone-menu__address {
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+</style>

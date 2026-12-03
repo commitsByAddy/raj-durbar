@@ -1,0 +1,342 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site, bookHref, openingHours } from '../data/site';
+
+// Fallback for the four Chef's picks; the menu API (pick = true) replaces these later.
+const signatures = [
+  { name: 'Durbar Chicken', price: '£11.50', description: "Chef's special Nepalese chicken curry.", spice: 'Medium', phone: true },
+  {
+    name: 'Nepali Chicken Rum Rum',
+    price: '£11.50',
+    description: 'A bold, aromatic chicken curry with the fiery spirit of the Himalayas and a kick of Sichuan pepper.',
+    spice: 'Hot',
+    phone: false,
+  },
+  {
+    name: 'Chicken / Lamb Momo',
+    price: '£6.95',
+    description: 'Nepali steamed dumplings with a spicy, tangy tomato and sesame chutney.',
+    spice: null,
+    phone: false,
+  },
+  { name: 'Lekali Lamb', price: '£11.95', description: 'Flavourful Nepalese lamb curry cooked with courgette.', spice: 'Medium', phone: true },
+];
+---
+
+<Base
+  title="Raj Durbar | Indian & Nepalese restaurant in New Haw"
+  description="Slow-cooked curries, tandoor breads and hand-made Himalayan momo, served by candlelight on The Broadway, New Haw. Book a table or order for collection."
+  current="/"
+  offerBarOnPhone
+>
+  <!-- Hero. The design has a looping video here; until it's filmed, the band shows without it. -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero__content">
+      <p class="eyebrow hero__eyebrow">
+        <span class="hide-phone">From the plains of Punjab to the foothills of Kathmandu</span>
+        <span class="show-phone">From Punjab to Kathmandu</span>
+      </p>
+      <h1 id="hero-title">Two kitchens.<br /><span class="accent-word">One</span> table.</h1>
+      <p class="hero__lead">
+        Slow-cooked curries, tandoor breads and hand-made<span class="hide-phone"> Himalayan</span> momo, served by
+        candlelight<span class="hide-phone"> on The Broadway, New Haw</span>.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href={site.orderUrl} rel="noopener">Order online</a>
+        <a class="btn btn--outline" href={bookHref}>Book a table</a>
+        <a class="btn hero__menu-link" href="/menu">View the menu<span class="hide-phone" aria-hidden="true">&nbsp;→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="kitchens hide-phone" aria-label="Our two kitchens">
+    <div class="container kitchens__grid">
+      <div>
+        <p class="eyebrow">India</p>
+        <h2>Charcoal tandoor &amp; slow masalas</h2>
+        <p>Butter chicken finished over coals, black dal simmered overnight, and naan straight from the clay oven.</p>
+      </div>
+      <div>
+        <p class="eyebrow">Nepal</p>
+        <h2>Mountain comfort, Newari spice</h2>
+        <p>Jhol momo in sesame-tomato broth, choila with timur pepper, and dal bhat the way it's eaten at home.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="signatures" aria-labelledby="signatures-title">
+    <div class="container">
+      <div class="signatures__head">
+        <h2 id="signatures-title">Signatures of the house</h2>
+        <a class="hide-phone" href="/menu">See the full menu <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="signatures__grid">
+        {
+          signatures.map((dish) => (
+            <article class:list={['dish', { 'hide-phone': !dish.phone }]}>
+              <div class="dish__photo" aria-hidden="true" />
+              <div class="dish__row">
+                <h3>{dish.name}</h3>
+                <p class="dish__price">{dish.price}</p>
+              </div>
+              <p class="dish__desc">{dish.description}</p>
+              {dish.spice && <p class="dish__spice">{dish.spice}</p>}
+            </article>
+          ))
+        }
+      </div>
+      <a class="show-phone signatures__more" href="/menu">See the full menu <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="visit" aria-labelledby="visit-title">
+    <div class="container">
+      <h2 id="visit-title" class="show-phone">Visit us</h2>
+      <div class="visit__grid">
+        <div>
+          <h3>Opening hours</h3>
+          <p>Open every evening</p>
+          {
+            openingHours.map((h) => (
+              <p>
+                {h.days} {h.hours}
+              </p>
+            ))
+          }
+        </div>
+        <div>
+          <h3><span class="hide-phone">Find us</span><span class="show-phone">Address</span></h3>
+          <p>{site.address.line1}<br />{site.address.line2}</p>
+          <p class="hide-phone"><a href="/find-us">Get directions <span aria-hidden="true">→</span></a></p>
+        </div>
+        <div class="hide-phone">
+          <h3>Call us</h3>
+          <p><a class="visit__phone" href={site.phone.href}>{site.phone.display}</a></p>
+        </div>
+        <div class="hide-phone">
+          <h3>Takeaway</h3>
+          <p>Collection &amp; delivery</p>
+        </div>
+      </div>
+      <div class="visit__buttons show-phone">
+        <a class="btn btn--primary btn--block" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
+        <a class="btn btn--outline btn--block" href="/find-us">Get directions</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .show-phone {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .hide-phone {
+      display: none !important;
+    }
+    .show-phone {
+      display: revert;
+    }
+  }
+
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    min-height: 720px;
+    background:
+      linear-gradient(rgba(42, 10, 16, 0.6), rgba(42, 10, 16, 0.6)),
+      radial-gradient(ellipse at 70% 30%, var(--placeholder), var(--bg-deep) 70%);
+  }
+  .hero__content {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    padding-block: 96px 72px;
+  }
+  .hero__content > * {
+    max-width: 760px;
+  }
+  .hero h1 {
+    font-size: clamp(52px, 6.5vw, 96px);
+    line-height: 1.02;
+  }
+  .hero__lead {
+    max-width: 560px;
+    font-size: 21px;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .hero__menu-link {
+    padding: 0 12px;
+    color: var(--text);
+  }
+  .hero__menu-link:hover {
+    color: var(--accent-hover);
+  }
+
+  .kitchens {
+    border-block: 1px solid var(--border);
+  }
+  .kitchens__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 56px;
+    padding-block: 80px;
+  }
+  .kitchens__grid > div {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .kitchens h2 {
+    font-size: 44px;
+  }
+  .kitchens p:not(.eyebrow) {
+    color: var(--text-muted);
+  }
+
+  .signatures > .container {
+    display: grid;
+    gap: 48px;
+    padding-block: 104px;
+  }
+  .signatures__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+  .signatures h2 {
+    font-size: clamp(40px, 4.5vw, 60px);
+  }
+  .signatures__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 32px;
+  }
+  .dish {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .dish__photo {
+    aspect-ratio: 1;
+    margin-bottom: 8px;
+    background: var(--placeholder);
+    border-radius: 4px;
+  }
+  .dish__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .dish h3 {
+    font-size: 30px;
+    font-weight: 700;
+  }
+  .dish__price {
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .dish__desc {
+    color: var(--text-muted);
+    font-size: 18px;
+  }
+  .dish__spice {
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .visit {
+    background: var(--bg-raised);
+  }
+  .visit > .container {
+    padding-block: 96px;
+  }
+  .visit__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 36px;
+  }
+  .visit h3 {
+    margin-bottom: 8px;
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .visit__phone {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 899px) {
+    .hero {
+      min-height: 560px;
+      background:
+        linear-gradient(rgba(42, 10, 16, 0.55), rgba(42, 10, 16, 0.55)),
+        radial-gradient(ellipse at 70% 30%, var(--placeholder), var(--bg-deep) 75%);
+    }
+    .hero__content {
+      gap: 16px;
+      padding-block: 0 28px;
+    }
+    .hero__eyebrow {
+      font-size: 17px;
+    }
+    .hero h1 {
+      font-size: 52px;
+      line-height: 1;
+    }
+    .hero__lead {
+      font-size: 19px;
+    }
+    .hero__actions {
+      flex-direction: column;
+    }
+    .hero__menu-link {
+      border-color: var(--border-strong);
+    }
+    .signatures > .container {
+      gap: 24px;
+      padding-block: 36px;
+    }
+    .signatures h2 {
+      font-size: 38px;
+    }
+    .dish__photo {
+      aspect-ratio: auto;
+      height: 180px;
+      border-radius: 0;
+    }
+    .visit > .container {
+      display: grid;
+      gap: 20px;
+      padding-block: 36px;
+    }
+    .visit h2 {
+      font-size: 36px;
+    }
+    .visit__grid {
+      gap: 20px;
+    }
+    .visit h3 {
+      margin-bottom: 4px;
+      font-size: 19px;
+    }
+    .visit__buttons {
+      display: grid;
+      gap: 12px;
+    }
+  }
+</style>
