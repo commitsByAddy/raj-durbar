@@ -39,4 +39,8 @@ dependencies {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	testLogging {
+		// Show each test in CI logs, so skipped integration tests are visible.
+		events("passed", "skipped", "failed")
+	}
 }
