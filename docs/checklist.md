@@ -144,7 +144,7 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 - [ ] Our story
 - [ ] Find us (address, hours, last orders 30 min, parking, train, step-free and accessible toilet)
 - [ ] Private dining and catering: "Call us" with click-to-call
-- [ ] Privacy notice (12-month retention, erasure requests to `info@`)
+- [x] Privacy notice (12-month retention, erasure requests to `info@`). Drafted; needs owner review before launch
 - [ ] 404 page
 - [ ] Staff sign-in, bookings (list, add, edit, confirm, decline, cancel, no-show, "large table" tag for 7–8)
 - [ ] Staff content admin: menu, prices, hours, offers

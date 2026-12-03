@@ -366,6 +366,11 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
         </p>
       )}
 
+      <p className="field__help">
+        We use your details only to manage this booking and delete them 12 months after your visit. See our{' '}
+        <a href="/privacy">privacy notice</a>.
+      </p>
+
       <button type="submit" className="btn btn--primary booking-form__submit" disabled={sending}>
         {sending ? 'Sending…' : 'Request my booking'}
       </button>
