@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: api
+  # Connection details come from the environment (DB_URL, DB_USER, …). In AWS
+  # the URL uses the AWS JDBC wrapper with IAM auth (added with modules/api).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rajdurbar}
+    username: ${DB_USER:rajdurbar}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    # Migrations run at startup, before traffic (hld.md 2.2).
+    enabled: true
+    user: ${FLYWAY_USER:${DB_USER:rajdurbar}}
+    password: ${FLYWAY_PASSWORD:${DB_PASSWORD:}}
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  # Shared secret CloudFront adds as X-Origin-Verify (from Secrets Manager in AWS).
+  origin-verify-secret: ${ORIGIN_VERIFY_SECRET:}
+  trusted-proxy-hops: 2
+  time-zone: Europe/London
+  booking-rate-limit:
+    max-requests: 5
+    window: 10m

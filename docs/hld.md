@@ -94,7 +94,7 @@ The menu, opening hours and offers are **not** baked into the build. The pages f
 HTML keeps the pages useful if the API is down.
 
 ### 2.2 API (Spring Boot container)
-1. `./gradlew test bootJar`, then `docker build` (Java 21, small JRE base image, non-root user),
+1. `./gradlew test bootJar`, then `docker build` (Java 25 LTS, small JRE base image, non-root user),
    targeting ARM64 (Graviton) for lower Fargate cost.
 2. Push to ECR, tagged with the **git commit SHA**. Tags are immutable, so production deploys
    exactly what staging tested.

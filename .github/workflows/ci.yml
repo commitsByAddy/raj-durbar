@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on every pull request and on main. Read-only: it never changes AWS.
-# The API (api/) build job gets added here when that project lands.
+# Jobs: website, API (with PostgreSQL via Testcontainers), Terraform.
 
 on:
   pull_request:
@@ -40,6 +40,36 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  api:
+    name: API test + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Integration tests start PostgreSQL 17 with Testcontainers (Docker is on the runner).
+      - run: ./gradlew test bootJar --no-daemon
+
+      - name: Test results
+        if: always()
+        run: |
+          {
+            echo "### API tests"
+            for f in build/test-results/test/*.xml; do
+              grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" \
+                | sed -E 's/<testsuite name="uk.co.rajdurbar.api.([^"]*)" tests="([0-9]*)" skipped="([0-9]*)" failures="([0-9]*)" errors="([0-9]*)"/- \1: \2 tests, \3 skipped, \4 failed, \5 errors/'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
   terraform-check:
     name: Terraform fmt + validate
