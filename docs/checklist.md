@@ -142,7 +142,7 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 - [ ] Menu (loads from `/api/public/menu`, with static fallback). Static page done (all 119 dishes); API loading comes with the API
 - [ ] Book a table (1-hour notice, 30-min slots, 1–8 guests, 9+ call, email required). Page + form done and tested; needs the API to accept requests
 - [x] Our story (page built; founding story, founder quote, people, promises and photos still to supply)
-- [ ] Find us (address, hours, last orders 30 min, parking, train, step-free and accessible toilet)
+- [x] Find us (address, hours, last orders 30 min, parking, train, step-free and accessible toilet). Bus route numbers still to add
 - [ ] Private dining and catering: "Call us" with click-to-call
 - [x] Privacy notice (12-month retention, erasure requests to `info@`). Drafted; needs owner review before launch
 - [ ] 404 page
