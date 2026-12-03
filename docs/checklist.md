@@ -29,7 +29,7 @@ Mostly done earlier. Confirm each item still holds.
 - [x] Bootstrap applied, and its state is in S3 (`infra/bootstrap/backend.tf` exists)
 - [ ] Budget and security alert emails confirmed (the *Confirm subscription* links were clicked). 2 Dec: security-alert subscriptions had lapsed unconfirmed; re-create with `terraform apply` in `infra/bootstrap`, then click both links
 - [x] GitHub repo variables set: `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `TF_STATE_BUCKET`
-- [ ] GitHub environments `staging` and `production` exist, limited to `main`; `production` has you as required reviewer
+- [x] GitHub environments `staging` and `production` exist, limited to `main`; `production` has you as required reviewer (2 Dec 2026)
 
 ⏸
 
