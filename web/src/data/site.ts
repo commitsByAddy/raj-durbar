@@ -13,8 +13,16 @@ export const site = {
   },
   directionsUrl:
     'https://www.google.com/maps/dir/?api=1&destination=31+The+Broadway,+New+Haw,+Addlestone+KT15+3EU',
+  appleMapsUrl: 'https://maps.apple.com/?daddr=31+The+Broadway,+New+Haw,+Addlestone+KT15+3EU',
   orderUrl: 'https://3554.letsorder.uk/',
+  social: {
+    facebook: 'https://www.facebook.com/p/Raj-Durbar-New-Haw-61566555683834/',
+    tiktok: 'https://www.tiktok.com/@raj.durbar.new.ha',
+  },
 } as const;
+
+/** Kitchen's last orders, before closing (requirements 2.2). */
+export const lastOrdersMins = 30;
 
 export type NavItem = { href: string; label: string; phoneLabel: string };
 

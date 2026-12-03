@@ -1,0 +1,371 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site, bookHref, openingHours, lastOrdersMins } from '../data/site';
+
+// Seven rows, Monday first, as in the design.
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dayNumber = (i: number) => (i + 1) % 7; // Monday = 1 … Sunday = 0
+const hoursOn = (n: number) =>
+  openingHours.find((h) => (h.dayNumbers as readonly number[]).includes(n))?.hours ?? 'Closed';
+---
+
+<Base
+  title="Find us & opening hours"
+  description="Raj Durbar, 31 The Broadway, New Haw, Addlestone KT15 3EU. Opening hours, parking, trains and step-free access. Call 01932 348400."
+  current="/find-us"
+>
+  <section class="find-hero" aria-labelledby="find-title">
+    <div class="container find-hero__inner">
+      <div class="find-hero__text">
+        <h1 id="find-title">Find us</h1>
+        <p class="find-hero__address">{site.address.line1}<br />{site.address.line2}</p>
+      </div>
+      <div class="find-hero__actions">
+        <a class="btn btn--primary" href={site.directionsUrl} rel="noopener">Get directions</a>
+        <a class="btn btn--outline" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container hours-wrap">
+    <!-- A Google Maps embed is v2 (requirements 6); until then, link out to the map apps. -->
+    <section class="directions" aria-labelledby="directions-title">
+      <h2 id="directions-title">On the map</h2>
+      <p>We're at 31 The Broadway, New Haw. Postcode for sat nav: <strong>KT15 3EU</strong>.</p>
+      <div class="directions__links">
+        <a class="btn btn--outline-accent" href={site.directionsUrl} rel="noopener">Open in Google Maps</a>
+        <a class="btn btn--outline-accent" href={site.appleMapsUrl} rel="noopener">Open in Apple Maps</a>
+      </div>
+    </section>
+
+    <section class="hours" aria-labelledby="hours-title">
+      <h2 id="hours-title">Opening hours</h2>
+      <table>
+        <tbody>
+          {
+            days.map((day, i) => (
+              <tr data-day={dayNumber(i)}>
+                <th scope="row">
+                  {day}
+                  <span class="hours__today" hidden>
+                    {' '}(today)
+                  </span>
+                </th>
+                <td>{hoursOn(dayNumber(i))}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="hours__note">
+        Bank holidays: normal hours for that day of the week. Last orders {lastOrdersMins} minutes before closing.
+      </p>
+    </section>
+  </div>
+
+  <section class="band" aria-labelledby="getting-title">
+    <div class="container getting">
+      <h2 id="getting-title">Getting here</h2>
+      <div class="getting__grid">
+        <div class="getting__item">
+          <h3>By car</h3>
+          <p>Parking is available right in front of the restaurant.</p>
+        </div>
+        <div class="getting__item">
+          <h3>By train or bus</h3>
+          <p>Byfleet &amp; New Haw station (South Western Railway) is about 1 km away, roughly a 15-minute walk.</p>
+          <p>Local buses stop on Byfleet Road near the station and on Woodham Lane.</p>
+        </div>
+        <div class="getting__item">
+          <h3>Access</h3>
+          <p>
+            Our entrance is step-free and we have an accessible toilet. If you need anything else, just call us on{' '}
+            <a href={site.phone.href}>{site.phone.display}</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container contact" aria-label="Contact us">
+    <div class="hide-phone">
+      <h2>Phone</h2>
+      <p><a class="contact__phone" href={site.phone.href}>{site.phone.display}</a></p>
+    </div>
+    <div>
+      <h2>Email</h2>
+      <p><a class="contact__link" href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+    <div>
+      <h2>Follow us</h2>
+      <p class="contact__social">
+        <a class="contact__link" href={site.social.facebook} rel="noopener">Facebook</a>
+        <a class="contact__link" href={site.social.tiktok} rel="noopener">TikTok</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="cta on-accent show-phone" aria-label="Book or order">
+    <div class="container cta__inner">
+      <a class="btn btn--dark" href={bookHref}>Book a table</a>
+      <a class="btn cta__outline" href={site.orderUrl} rel="noopener">Order online</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Mark today's row (UK time). Without JS the table simply has no marker.
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'Europe/London' }).format(new Date());
+  const today = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
+  const row = document.querySelector<HTMLTableRowElement>(`tr[data-day="${today}"]`);
+  if (row) {
+    row.classList.add('is-today');
+    row.querySelector<HTMLElement>('.hours__today')?.removeAttribute('hidden');
+  }
+</script>
+
+<style>
+  .show-phone {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .hide-phone {
+      display: none !important;
+    }
+    .show-phone {
+      display: revert;
+    }
+  }
+
+  .find-hero {
+    background: var(--bg-raised);
+    border-top: 1px solid var(--border);
+  }
+  .find-hero__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+    padding-block: 64px 56px;
+  }
+  .find-hero__text {
+    display: grid;
+    gap: 16px;
+  }
+  .find-hero h1 {
+    font-size: clamp(56px, 6vw, 84px);
+    line-height: 1;
+  }
+  .find-hero__address {
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .find-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hours-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 48px;
+    padding-block: 72px;
+  }
+  .directions {
+    flex: 1 1 360px;
+    display: grid;
+    align-content: center;
+    gap: 18px;
+    padding: 40px;
+    background: var(--placeholder);
+    border: 1px solid #6e2c38;
+  }
+  .directions h2,
+  .hours h2 {
+    font-size: 44px;
+  }
+  .directions p {
+    color: var(--text-muted);
+  }
+  .directions strong {
+    color: var(--text);
+  }
+  .directions__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .hours {
+    flex: 1 1 420px;
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .hours table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 20px;
+  }
+  .hours tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .hours th,
+  .hours td {
+    padding: 12px 0;
+  }
+  .hours th {
+    text-align: left;
+    font-weight: 500;
+  }
+  .hours td {
+    text-align: right;
+  }
+  .hours tr.is-today {
+    color: var(--accent);
+  }
+  .hours tr.is-today th,
+  .hours tr.is-today td {
+    font-weight: 600;
+  }
+  .hours__note {
+    color: var(--text-muted);
+    font-size: 18px;
+  }
+
+  .band {
+    background: var(--bg-raised);
+  }
+  .getting {
+    display: grid;
+    gap: 40px;
+    padding-block: 88px;
+  }
+  .getting h2 {
+    font-size: clamp(40px, 4.5vw, 56px);
+  }
+  .getting__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 36px;
+  }
+  .getting__item {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding-top: 20px;
+    border-top: 2px solid var(--accent);
+  }
+  .getting__item h3 {
+    font-family: var(--font-body);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .getting__item p {
+    color: var(--text-muted);
+  }
+
+  .contact {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 32px;
+    padding-block: 88px;
+  }
+  .contact h2 {
+    margin-bottom: 8px;
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .contact__phone {
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .contact__link {
+    color: var(--text);
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  .contact__social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+
+  .cta {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .cta__inner {
+    display: grid;
+    gap: 12px;
+    padding-block: 28px;
+  }
+  .cta__outline {
+    border-color: var(--bg);
+    color: var(--bg);
+  }
+
+  @media (max-width: 899px) {
+    .find-hero__inner {
+      display: grid;
+      justify-content: stretch;
+      gap: 16px;
+      padding-block: 28px 24px;
+    }
+    .find-hero h1 {
+      font-size: 50px;
+    }
+    .find-hero__address {
+      font-size: 22px;
+    }
+    .find-hero__actions {
+      display: grid;
+    }
+    .hours-wrap {
+      flex-direction: column-reverse;
+      gap: 32px;
+      padding-block: 36px;
+    }
+    .directions {
+      flex-basis: auto;
+      padding: 24px 20px;
+    }
+    .directions h2,
+    .hours h2 {
+      font-size: 38px;
+    }
+    .directions__links {
+      display: grid;
+    }
+    .hours {
+      flex-basis: auto;
+    }
+    .getting {
+      gap: 22px;
+      padding-block: 36px;
+    }
+    .getting h2 {
+      font-size: 38px;
+    }
+    .getting__item h3 {
+      font-size: 22px;
+    }
+    .contact {
+      gap: 20px;
+      padding-block: 36px;
+    }
+    .contact__link {
+      font-size: 19px;
+    }
+    .contact__social {
+      flex-direction: column;
+    }
+  }
+</style>
