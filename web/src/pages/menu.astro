@@ -1,0 +1,514 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+import { menu } from '../data/menu';
+---
+
+<Base
+  title="Menu"
+  description="Our full menu of Indian and Nepali dishes: starters, momo, tandoori sizzlers, Raj Durbar specials, Indian classics, biryani, sides and breads. Prices and allergen information."
+  current="/menu"
+  allergenText="Full allergen information available on request"
+>
+  <section class="menu-hero" aria-labelledby="menu-title">
+    <div class="container menu-hero__inner">
+      <div class="menu-hero__text">
+        <h1 id="menu-title">Our menu</h1>
+        <p>
+          Indian and Nepali dishes, cooked fresh<span class="hide-phone"> to order</span>. Eat in, collect<span
+            class="hide-phone">,</span
+          > or <span class="hide-phone">have it delivered</span><span class="show-phone">delivery</span>.
+        </p>
+      </div>
+      <div class="menu-hero__actions">
+        <a class="btn btn--primary" href={site.orderUrl} rel="noopener">Order online</a>
+        <!-- "Download menu (PDF)" from the design goes here once there's a PDF. -->
+      </div>
+    </div>
+  </section>
+
+  <div class="note-wrap container">
+    <p class="note">
+      Spicy dishes are marked <strong>Medium</strong>, <strong>Hot</strong> or <strong>Very hot</strong>. Please tell
+      us about any allergies before you order.
+    </p>
+  </div>
+
+  <nav class="chips" aria-label="Menu sections" data-menu-nav>
+    <div class="container chips__inner" data-chips>
+      {
+        menu.map((s) => (
+          <a class="chip" href={`#${s.id}`} data-chip={s.id}>
+            {s.short}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+
+  {
+    menu.map((section) => (
+      <section class="menu-section container" id={section.id} aria-labelledby={`${section.id}-title`} data-section>
+        <div class="menu-section__head">
+          <h2 id={`${section.id}-title`}>{section.name}</h2>
+          {section.blurb && <p class="menu-section__blurb">{section.blurb}</p>}
+        </div>
+        {section.prices && <p class="menu-section__prices">{section.prices}</p>}
+        <div class="items">
+          {section.items.map((item) => (
+            <article class="item">
+              <div class="item__row">
+                <h3>{item.name}</h3>
+                {item.price && (
+                  <>
+                    <span class="item__leader" aria-hidden="true" />
+                    <p class="item__price">{item.price}</p>
+                  </>
+                )}
+              </div>
+              {item.desc && <p class="item__desc">{item.desc}</p>}
+              {(item.pick || item.spice) && (
+                <p class="item__meta">
+                  {item.pick && <span class="item__pick">Chef's pick</span>}
+                  {item.spice && <span>{item.spice}</span>}
+                </p>
+              )}
+              <p class="item__allergens">{item.allergens}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <a class="back-to-top" href="#main" data-back-to-top>
+    <Icon name="chevron-up" size={18} /> Back to top
+  </a>
+
+  <section class="ready on-accent" aria-labelledby="ready-title">
+    <div class="container ready__inner">
+      <div>
+        <h2 id="ready-title">Ready to order?</h2>
+        <p class="hide-phone">Order online for collection or delivery, or give us a call.</p>
+      </div>
+      <div class="ready__actions">
+        <a class="btn btn--dark" href={site.orderUrl} rel="noopener">Order online</a>
+        <a class="btn ready__call" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Sticky section tabs: keep anchors clear of the bar, highlight the section
+  // in view (phone tabs), and keep the active tab visible in the scrolling row.
+  const nav = document.querySelector<HTMLElement>('[data-menu-nav]');
+  const row = document.querySelector<HTMLElement>('[data-chips]');
+  const chips = [...document.querySelectorAll<HTMLAnchorElement>('[data-chip]')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')];
+
+  if (nav && row && chips.length && sections.length) {
+    const setNavHeight = () =>
+      document.documentElement.style.setProperty('--menu-nav-h', `${nav.offsetHeight}px`);
+    setNavHeight();
+    new ResizeObserver(setNavHeight).observe(nav);
+
+    let active = '';
+    let suppressUntil = 0;
+    const setActive = (id: string) => {
+      if (id === active) return;
+      active = id;
+      for (const c of chips) {
+        if (c.dataset.chip === id) {
+          c.setAttribute('aria-current', 'true');
+          row.scrollTo({ left: c.offsetLeft - 20, behavior: 'smooth' });
+        } else {
+          c.removeAttribute('aria-current');
+        }
+      }
+    };
+
+    const update = () => {
+      if (performance.now() < suppressUntil) return;
+      const limit = nav.offsetHeight + 30;
+      let current = sections[0].id;
+      for (const s of sections) if (s.getBoundingClientRect().top <= limit) current = s.id;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        current = sections[sections.length - 1].id;
+      }
+      setActive(current);
+    };
+
+    for (const c of chips) {
+      c.addEventListener('click', () => {
+        setActive(c.dataset.chip!);
+        suppressUntil = performance.now() + 800;
+      });
+    }
+    document.querySelector('[data-back-to-top]')?.addEventListener('click', () => {
+      setActive(sections[0].id);
+      suppressUntil = performance.now() + 800;
+    });
+
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          update();
+          ticking = false;
+        });
+      },
+      { passive: true },
+    );
+    update();
+  }
+</script>
+
+<style>
+  /* Keep focused items clear of the sticky section bar (WCAG 2.4.11). */
+  :global(html) {
+    scroll-padding-top: calc(var(--menu-nav-h, 80px) + 8px);
+  }
+  .show-phone {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .hide-phone {
+      display: none !important;
+    }
+    .show-phone {
+      display: inline;
+    }
+  }
+
+  .menu-hero {
+    background: var(--bg-raised);
+    border-top: 1px solid var(--border);
+  }
+  .menu-hero__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+    padding-block: 72px 56px;
+  }
+  .menu-hero__text {
+    display: grid;
+    gap: 14px;
+  }
+  .menu-hero h1 {
+    font-size: clamp(56px, 6vw, 84px);
+    line-height: 1;
+  }
+  .menu-hero p {
+    max-width: 620px;
+    font-size: 21px;
+  }
+  .menu-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .note-wrap {
+    padding-top: 40px;
+  }
+  .note {
+    padding: 18px 22px;
+    border: 1px solid var(--border-strong);
+    font-size: 18px;
+  }
+  .note strong {
+    color: var(--accent);
+  }
+
+  .chips {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-top: 28px;
+    background: var(--bg);
+    border-block: 1px solid var(--border);
+  }
+  .chips__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-block: 14px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 2px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+  }
+
+  .menu-section {
+    display: grid;
+    gap: 28px;
+    padding-block: 64px 8px;
+    /* Anchors land below the sticky section bar. */
+    scroll-margin-top: calc(var(--menu-nav-h, 80px) + 8px);
+  }
+  .menu-section__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-section h2 {
+    font-size: 48px;
+  }
+  .menu-section__blurb {
+    color: var(--text-muted);
+  }
+  .menu-section__prices {
+    margin-top: -8px;
+    padding: 14px 18px;
+    background: var(--bg-raised);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+    gap: 36px 64px;
+  }
+  .item {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .item__row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .item h3 {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .item__leader {
+    flex: 1 1 24px;
+    border-bottom: 2px dotted var(--border-strong);
+    transform: translateY(-6px);
+  }
+  .item__price {
+    color: var(--accent);
+    font-size: 21px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .item__desc {
+    color: var(--text-muted);
+    font-size: 18px;
+  }
+  .item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .item__pick {
+    padding: 2px 10px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 15px;
+  }
+  .item__allergens {
+    color: var(--text-muted);
+    font-size: 16px;
+  }
+
+  .back-to-top {
+    display: none;
+  }
+
+  .ready {
+    margin-top: 88px;
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .ready__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 56px;
+  }
+  .ready h2 {
+    font-size: 48px;
+    font-weight: 700;
+  }
+  .ready p {
+    margin-top: 8px;
+    font-size: 20px;
+  }
+  .ready__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .ready__call {
+    border-color: var(--bg);
+    color: var(--bg);
+  }
+  .ready__call:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  @media (max-width: 899px) {
+    .menu-hero__inner {
+      display: grid;
+      gap: 14px;
+      padding-block: 28px 24px;
+    }
+    .menu-hero h1 {
+      font-size: 54px;
+    }
+    .menu-hero p {
+      font-size: 19px;
+    }
+    .menu-hero__actions {
+      display: grid;
+    }
+    .note-wrap {
+      padding-top: 20px;
+    }
+    .note {
+      font-size: 17px;
+    }
+
+    /* Single scrolling row of tabs with an active state. */
+    .chips {
+      margin-top: 16px;
+      z-index: 5;
+      box-shadow: 0 6px 12px rgba(20, 4, 8, 0.45);
+    }
+    .chips__inner {
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding-block: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chips__inner::-webkit-scrollbar {
+      display: none;
+    }
+    .chip {
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .chip[aria-current='true'] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+    }
+
+    .menu-section {
+      gap: 0;
+      padding-block: 0 12px;
+    }
+    .menu-section__head {
+      display: block;
+      padding: 28px 0 6px;
+      border-bottom: 2px solid var(--accent);
+    }
+    .menu-section h2 {
+      font-size: 36px;
+      font-weight: 700;
+    }
+    .menu-section__blurb {
+      margin-top: 10px;
+      font-size: 17px;
+    }
+    .menu-section__prices {
+      margin-top: 12px;
+      padding: 12px 14px;
+      font-size: 17px;
+    }
+    .items {
+      gap: 0;
+    }
+    .item {
+      padding-block: 18px;
+      border-bottom: 1px dotted var(--border-strong);
+    }
+    .item__row {
+      justify-content: space-between;
+    }
+    .item h3 {
+      font-size: 27px;
+    }
+    .item__leader {
+      display: none;
+    }
+    .item__price {
+      font-size: 20px;
+    }
+    .item__pick {
+      padding: 2px 8px;
+      font-size: 14px;
+    }
+
+    .back-to-top {
+      position: sticky;
+      bottom: 16px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: max-content;
+      min-height: 52px;
+      margin: 16px 16px 0 auto;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 17px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(20, 4, 8, 0.5);
+    }
+
+    .ready {
+      margin-top: 36px;
+    }
+    .ready__inner {
+      display: grid;
+      padding-block: 28px;
+    }
+    .ready h2 {
+      font-size: 36px;
+    }
+    .ready__actions {
+      display: grid;
+    }
+  }
+</style>

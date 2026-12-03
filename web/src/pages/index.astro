@@ -2,26 +2,15 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { site, bookHref, openingHours } from '../data/site';
+import { chefsPicks } from '../data/menu';
 
-// Fallback for the four Chef's picks; the menu API (pick = true) replaces these later.
-const signatures = [
-  { name: 'Durbar Chicken', price: '£11.50', description: "Chef's special Nepalese chicken curry.", spice: 'Medium', phone: true },
-  {
-    name: 'Nepali Chicken Rum Rum',
-    price: '£11.50',
-    description: 'A bold, aromatic chicken curry with the fiery spirit of the Himalayas and a kick of Sichuan pepper.',
-    spice: 'Hot',
-    phone: false,
-  },
-  {
-    name: 'Chicken / Lamb Momo',
-    price: '£6.95',
-    description: 'Nepali steamed dumplings with a spicy, tangy tomato and sesame chutney.',
-    spice: null,
-    phone: false,
-  },
-  { name: 'Lekali Lamb', price: '£11.95', description: 'Flavourful Nepalese lamb curry cooked with courgette.', spice: 'Medium', phone: true },
-];
+// "Signatures of the house" = the Chef's picks, in the design's order.
+// Phones show two of them, as on the phone board.
+const order = ['Durbar Chicken', 'Nepali Chicken Rum Rum', 'Chicken / Lamb Momo', 'Lekali Lamb'];
+const onPhone = new Set(['Durbar Chicken', 'Lekali Lamb']);
+const signatures = [...chefsPicks]
+  .sort((a, b) => (order.indexOf(a.name) + 1 || 99) - (order.indexOf(b.name) + 1 || 99))
+  .map((i) => ({ name: i.name, price: i.price, description: i.desc, spice: i.spice, phone: onPhone.has(i.name) }));
 ---
 
 <Base

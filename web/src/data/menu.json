@@ -1,0 +1,1055 @@
+{
+  "sections": [
+    {
+      "id": "veg-starters",
+      "name": "Vegetarian Starters",
+      "short": "Veg starters",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Papadoms",
+          "price": "£1.00",
+          "desc": "Plain or spicy.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Vegetable Pakoda",
+          "price": "£4.25",
+          "desc": "Fritters of chopped onion, potato and cauliflower in a gram flour batter.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Vegetable Samosa",
+          "price": "£4.95",
+          "desc": "Fried pastry parcels filled with potatoes and vegetables.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Vegetable Momo",
+          "price": "£5.50",
+          "desc": "Nepalese steamed dumplings with a spicy, tangy tomato and sesame chutney.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten, sesame"
+        },
+        {
+          "name": "Chilli Paneer",
+          "price": "£5.95",
+          "desc": "Spicy, tangy paneer with peppers, onions and a blend of soy sauce, garlic and chilli.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy, soya"
+        },
+        {
+          "name": "Paneer Tikka",
+          "price": "£5.95",
+          "desc": "Soft paneer cubes marinated in aromatic spices and grilled.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Chilli Mogo",
+          "price": "£5.50",
+          "desc": "Crispy fried cassava with peppers, onions and a blend of soy sauce, garlic and chilli.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy, soya"
+        },
+        {
+          "name": "Onion Bhaji",
+          "price": "£4.75",
+          "desc": "Onion slices in gram flour batter, fried until crisp.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: eggs"
+        },
+        {
+          "name": "Mixed Vegetable Platter",
+          "price": "£8.95",
+          "desc": "An assortment of vegetarian starters, ideal for two people.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten, dairy, eggs"
+        }
+      ]
+    },
+    {
+      "id": "nonveg-starters",
+      "name": "Non-Veg Starters",
+      "short": "Non-veg starters",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Chicken Tikka / Lamb Tikka",
+          "price": "£5.50",
+          "desc": "Chicken or lamb cubes marinated in spices and roasted in the tandoor. (+55p for lamb)",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Sadheko Chicken",
+          "price": "£5.95",
+          "desc": "Tender chicken pieces tossed with Nepalese spices, garlic, ginger, spring onions and lemon juice.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, mustard"
+        },
+        {
+          "name": "Chicken Pakoda",
+          "price": "£5.95",
+          "desc": "Crispy chicken pieces coated in spiced gram flour and deep-fried. Served with mint chutney.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Seekh Kebab",
+          "price": "£6.25",
+          "desc": "Tender rolls of minced meat with garlic, ginger, coriander and spices.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Lamb Samosa",
+          "price": "£5.50",
+          "desc": "Crispy fried pastry filled with minced meat.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Chicken / Lamb Momo",
+          "price": "£6.95",
+          "desc": "Nepali steamed dumplings with a spicy, tangy tomato and sesame chutney.",
+          "spice": null,
+          "pick": true,
+          "allergens": "Contains: gluten, sesame"
+        },
+        {
+          "name": "Chicken Chilli",
+          "price": "£6.50",
+          "desc": "Spicy, tangy chicken with peppers, onions and a blend of soy sauce, garlic and chilli.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: gluten, soya"
+        },
+        {
+          "name": "Chicken Chaat Puri",
+          "price": "£6.25",
+          "desc": "Tangy chicken pieces tossed in chaat masala, fresh herbs and onions.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, gluten"
+        },
+        {
+          "name": "Fish Pakoda",
+          "price": "£6.50",
+          "desc": "Marinated fish, battered and deep-fried.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: fish"
+        },
+        {
+          "name": "Chilli Squid",
+          "price": "£6.50",
+          "desc": "Squid tossed in a spicy, tangy sauce with soy sauce, garlic and chilli.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: molluscs, soya"
+        },
+        {
+          "name": "Lamb Choila",
+          "price": "£6.25",
+          "desc": "Lamb marinated in Nepali spices with garlic, chilli and fenugreek.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Salmon Tikka",
+          "price": "£7.95",
+          "desc": "Salmon marinated in yoghurt, lemon and Indian spices, then grilled.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy, fish"
+        },
+        {
+          "name": "Prawn Puri",
+          "price": "£6.50",
+          "desc": "Prawns cooked with tomatoes and onions, served with deep-fried bread.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten, fish"
+        },
+        {
+          "name": "King Prawn Butterfly",
+          "price": "£6.50",
+          "desc": "Marinated in mint and fried in breadcrumbs.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: crustaceans, gluten, eggs"
+        },
+        {
+          "name": "Tandoori King Prawn",
+          "price": "£6.50",
+          "desc": "Jumbo king prawns marinated in yoghurt and spices, grilled in the clay oven.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, crustaceans"
+        },
+        {
+          "name": "Tandoori Platter",
+          "price": "£11.95",
+          "desc": "A combination of kebabs and tikkas, ideal for two people.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, crustaceans"
+        }
+      ]
+    },
+    {
+      "id": "sizzlers",
+      "name": "Tandoori Sizzlers",
+      "short": "Tandoori sizzlers",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Tandoori Mix Grill",
+          "price": "£13.95",
+          "desc": "Prawns, chicken tikka, lamb tikka, seekh kebab and tandoori chicken.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, crustaceans"
+        },
+        {
+          "name": "Chicken / Lamb Tikka",
+          "price": "£10.50",
+          "desc": "Chicken or lamb cubes marinated in spices and roasted in the clay oven. (+£1 for lamb)",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Tandoori Chicken (half)",
+          "price": "£9.95",
+          "desc": "Chicken marinated in yoghurt, garlic, ginger and spices, roasted in the clay oven.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Tandoori King Prawn",
+          "price": "£13.95",
+          "desc": "Marinated jumbo king prawns, cooked in the clay oven.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, crustaceans"
+        },
+        {
+          "name": "Chicken / Lamb Shashlik",
+          "price": "£10.95",
+          "desc": "Marinated chicken or lamb skewered with peppers and onion, grilled in the clay oven. (+£1 for lamb)",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Tandoori Fish Tikka",
+          "price": "£11.95",
+          "desc": "Fish marinated in garlic, ginger, spices and chilli, roasted in the clay oven.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy, fish"
+        },
+        {
+          "name": "Paneer Shashlik",
+          "price": "£9.95",
+          "desc": "Marinated paneer grilled with onions and peppers in the clay oven.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        }
+      ]
+    },
+    {
+      "id": "specials",
+      "name": "Raj Durbar Specials",
+      "short": "Raj Durbar specials",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Durbar Chicken",
+          "price": "£11.50",
+          "desc": "Chef's special Nepalese chicken curry.",
+          "spice": "Medium",
+          "pick": true,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Chicken Chettinad",
+          "price": "£11.50",
+          "desc": "South Indian curry with aromatic spices and coconut.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: nuts, dairy, mustard"
+        },
+        {
+          "name": "Butter Chicken",
+          "price": "£11.50",
+          "desc": "Tender chicken in a smooth, creamy tomato sauce with butter, spices and a touch of cream.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Nepali Chicken Rum Rum",
+          "price": "£11.50",
+          "desc": "A bold, aromatic chicken curry with the fiery spirit of the Himalayas and a kick of Sichuan pepper.",
+          "spice": "Hot",
+          "pick": true,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Chicken Haseena",
+          "price": "£11.50",
+          "desc": "Tender chicken in a rich, creamy tomato and cashew gravy, delicately spiced with sweet golden raisins.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Tawa Gosht",
+          "price": "£11.50",
+          "desc": "Chicken or lamb cooked in the chef's special spices. (+£1 for lamb)",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: nuts"
+        },
+        {
+          "name": "Rara Gosht Punjabi",
+          "price": "£11.95",
+          "desc": "A Punjabi dish of tender lamb pieces and minced lamb in an onion and tomato gravy.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Keema Matar",
+          "price": "£10.95",
+          "desc": "Minced lamb cooked with green peas, onions and tomatoes.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Lekali Lamb",
+          "price": "£11.95",
+          "desc": "Flavourful Nepalese lamb curry cooked with courgette.",
+          "spice": "Medium",
+          "pick": true,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Aachari Chicken",
+          "price": "£10.95",
+          "desc": "Chicken cooked with mixed pickle in a thick sauce.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: mustard"
+        },
+        {
+          "name": "Fish Tikka Masala",
+          "price": "£11.95",
+          "desc": "Grilled fish simmered in a rich, creamy tomato sauce with aromatic spices.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy, fish"
+        },
+        {
+          "name": "Fish Takatak",
+          "price": "£11.95",
+          "desc": "Fish cooked with onions, fresh tomatoes, garlic and ginger in a spicy sauce.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: fish"
+        },
+        {
+          "name": "Paneer Tikka Masala",
+          "price": "£9.95",
+          "desc": "Paneer tikka simmered in a rich, creamy tomato sauce with aromatic spices.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Kadhai Paneer",
+          "price": "£9.95",
+          "desc": "A North Indian dish of paneer, peppers, onions, tomatoes and spices.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Nawabi Chicken / Lamb",
+          "price": "£11.95",
+          "desc": "A royal dish of tender chicken or lamb cooked in an aromatic sauce with yoghurt, nuts and spices. (+£1 for lamb)",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Chicken Rajilla",
+          "price": "£11.50",
+          "desc": "Tender chicken pieces cooked with minced lamb in a rich, aromatic gravy.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Khosa Masu",
+          "price": "£12.95",
+          "desc": "Slow-cooked lamb with caramelised onions and ginger.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Mis Mas Masu",
+          "price": "£12.95",
+          "desc": "Lamb, chicken and king prawns grilled in the clay oven and cooked in the chef's special sauce.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Contains: dairy, crustaceans"
+        },
+        {
+          "name": "Chicken Roshani",
+          "price": "£10.95",
+          "desc": "Chicken cooked in tomato sauce with onions and fried garlic.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Naga Chicken / Lamb",
+          "price": "£11.50",
+          "desc": "A spicy curry with fiery naga chillies, tomatoes and aromatic spices. (+£1 for lamb)",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: nuts"
+        },
+        {
+          "name": "Garlic Chicken Chilli Masala",
+          "price": "£11.95",
+          "desc": "Spicy chicken in a masala gravy with garlic and chilli.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Contains: nuts"
+        },
+        {
+          "name": "King Prawn Sueraj",
+          "price": "£13.95",
+          "desc": "Succulent king prawns cooked with fresh tomatoes and peppers.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Durbar King Prawn",
+          "price": "£13.95",
+          "desc": "King prawns cooked in the chef's special Nepali sauce.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Tawa King Prawn",
+          "price": "£13.95",
+          "desc": "Curried king prawns with onions and peppers, served on a tawa.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "children",
+      "name": "Children's Menu",
+      "short": "Children's",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Chicken Nuggets and Chips",
+          "price": "£5.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Chips",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "classics",
+      "name": "Indian Classics",
+      "short": "Indian classics",
+      "blurb": "Choose vegetarian, chicken, lamb or king prawn",
+      "prices": "Vegetarian £8.95 · Chicken £10.95 · Lamb £11.95 · King Prawn £13.95",
+      "items": [
+        {
+          "name": "Korma",
+          "price": null,
+          "desc": "A creamy, nutty curry cooked with spices and cashews.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Saag",
+          "price": null,
+          "desc": "A flavourful curry with fresh spinach and garlic.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Curry",
+          "price": null,
+          "desc": "A classic dish cooked in curry sauce.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Madras",
+          "price": null,
+          "desc": "Rich and tangy, with aromatic spices, tomatoes and chilli.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Vindaloo",
+          "price": null,
+          "desc": "A sharp, fiery curry made with vinegar, garlic and chillies.",
+          "spice": "Very hot",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Dupiaza",
+          "price": null,
+          "desc": "Cooked with onions and tomatoes for a rich taste.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Dansak",
+          "price": null,
+          "desc": "A sweet and sour Parsi curry cooked with lentils.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Pathia",
+          "price": null,
+          "desc": "A hot, sweet and sour curry made with chillies and tamarind.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Rogan Josh",
+          "price": null,
+          "desc": "An aromatic Kashmiri curry with Kashmiri chilli and tomatoes.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Bhuna",
+          "price": null,
+          "desc": "A thick curry of sautéed onions, garlic, ginger and spices.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Balti",
+          "price": null,
+          "desc": "A savoury tomato-based curry with vegetables and aromatic herbs.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Pasanda",
+          "price": null,
+          "desc": "Tender meat in a creamy spiced yoghurt and nut sauce.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Kadhai",
+          "price": null,
+          "desc": "A spicy curry with peppers, tomatoes and a blend of aromatic spices.",
+          "spice": "Medium",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Tikka Masala",
+          "price": null,
+          "desc": "Marinated grilled meat simmered in a creamy tomato sauce.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts, dairy"
+        },
+        {
+          "name": "Jalfrezi",
+          "price": null,
+          "desc": "Stir-fried with peppers, onions and tomatoes in a spicy, tangy sauce.",
+          "spice": "Hot",
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "biryani",
+      "name": "Biryani",
+      "short": "Biryani",
+      "blurb": "Aromatic spiced rice served with biryani sauce",
+      "prices": null,
+      "items": [
+        {
+          "name": "Chicken Biryani",
+          "price": "£11.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Lamb Biryani",
+          "price": "£12.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "King Prawn Biryani",
+          "price": "£13.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Vegetable Biryani",
+          "price": "£9.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Chef's Special Biryani",
+          "price": "£13.50",
+          "desc": "Chicken, lamb and vegetable.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "sides",
+      "name": "Side Dishes",
+      "short": "Side dishes",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Daal Makhani",
+          "price": "£6.95",
+          "desc": "Creamy lentils.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Palak Paneer",
+          "price": "£6.50",
+          "desc": "Spinach and cheese.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Matar Paneer",
+          "price": "£6.50",
+          "desc": "Green peas and cheese.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Aloo Gobi",
+          "price": "£5.95",
+          "desc": "Potatoes and cauliflower.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Baingan Bhaji",
+          "price": "£5.95",
+          "desc": "Eggplant curry.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Mushroom Bhaji",
+          "price": "£5.95",
+          "desc": "Mushrooms in a thick sauce.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Bombay Potato",
+          "price": "£5.95",
+          "desc": "Sautéed potatoes.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Bhindi Masala",
+          "price": "£5.95",
+          "desc": "Okra.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Tarka Daal",
+          "price": "£5.95",
+          "desc": "Yellow lentils.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Saag Aloo",
+          "price": "£5.95",
+          "desc": "Spinach and potatoes.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Saag Bhaji",
+          "price": "£5.95",
+          "desc": "Sautéed fresh spinach.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Chana Masala",
+          "price": "£5.95",
+          "desc": "Chickpea curry.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Chana Paneer",
+          "price": "£6.50",
+          "desc": "Chickpeas and cheese.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Mixed Vegetables",
+          "price": "£5.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "short": "Rice",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Steamed Basmati Rice",
+          "price": "£2.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Pilau Rice",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Garlic Rice",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Coconut Rice",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Mushroom Rice",
+          "price": "£3.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Keema Rice",
+          "price": "£3.95",
+          "desc": "Minced lamb.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Jeera Rice",
+          "price": "£3.50",
+          "desc": "Cumin seeds.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Matar Rice",
+          "price": "£3.50",
+          "desc": "Green peas.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Egg Fried Rice",
+          "price": "£3.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Special Fried Rice",
+          "price": "£3.95",
+          "desc": "Egg and peas.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: nuts"
+        },
+        {
+          "name": "Vegetable Fried Rice",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    },
+    {
+      "id": "breads",
+      "name": "Naan & Breads",
+      "short": "Naan & breads",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Plain Naan",
+          "price": "£3.25",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Peshwari Naan",
+          "price": "£3.95",
+          "desc": "Cashew, pistachio and coconut.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten, nuts"
+        },
+        {
+          "name": "Aloo Naan",
+          "price": "£3.50",
+          "desc": "Stuffed with spiced potato.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Keema Naan",
+          "price": "£3.95",
+          "desc": "Stuffed with minced lamb.",
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Garlic Naan",
+          "price": "£3.75",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Chilli Naan",
+          "price": "£3.75",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Laccha Paratha",
+          "price": "£3.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        },
+        {
+          "name": "Cheese Naan",
+          "price": "£3.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten, dairy"
+        },
+        {
+          "name": "Tandoori Roti / Chapati",
+          "price": "£2.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: gluten"
+        }
+      ]
+    },
+    {
+      "id": "sundries",
+      "name": "Sundries",
+      "short": "Sundries",
+      "blurb": null,
+      "prices": null,
+      "items": [
+        {
+          "name": "Plain Yoghurt",
+          "price": "£1.95",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Cucumber Raita",
+          "price": "£2.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Mixed Raita",
+          "price": "£2.50",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Mixed Pickle",
+          "price": "£0.90",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Mango Chutney",
+          "price": "£0.90",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        },
+        {
+          "name": "Mint Sauce",
+          "price": "£0.90",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Contains: dairy"
+        },
+        {
+          "name": "Onion Salad",
+          "price": "£1.00",
+          "desc": null,
+          "spice": null,
+          "pick": false,
+          "allergens": "Ask staff about allergens"
+        }
+      ]
+    }
+  ]
+}
