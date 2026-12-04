@@ -62,7 +62,8 @@ public class BookingRules {
                 : hours.forDay(OpeningHours.dayNumber(date.getDayOfWeek()));
         LocalDateTime now = LocalDateTime.now(clock);
 
-        if (date == null || date.isBefore(now.toLocalDate()) || day.isEmpty()) {
+        // Same as the website: a day with no bookable slot left is a date problem, not a time one.
+        if (date == null || date.isBefore(now.toLocalDate()) || day.isEmpty() || !hasSlotLeft(date, day.get(), now)) {
             errors.put("date", "Please choose a day we have tables for.");
         }
 
@@ -115,6 +116,13 @@ public class BookingRules {
             return new Result(null, Map.copyOf(errors));
         }
         return new Result(new Valid(date, time, party, name, email, phone, notes.isEmpty() ? null : notes), Map.of());
+    }
+
+    /** Whether the day's last slot (lastTable, rounded down to the 30-minute grid) is still bookable. */
+    static boolean hasSlotLeft(LocalDate date, OpeningHours day, LocalDateTime now) {
+        LocalTime lastTable = day.closes().minusMinutes(LAST_TABLE_BEFORE_CLOSE_MIN);
+        return isBookableSlot(date, lastTable.minusMinutes(
+                java.time.Duration.between(day.opens(), lastTable).toMinutes() % SLOT_STEP_MIN), day, now);
     }
 
     /** 30-minute steps from opening, last one an hour before closing, at least an hour from now. */

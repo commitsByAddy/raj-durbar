@@ -9,8 +9,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Settings under {@code app.*}.
  *
- * @param originVerifySecret value CloudFront sends in {@code X-Origin-Verify}; blank disables the
- *     check (local development only)
+ * @param originVerifySecret value CloudFront sends in {@code X-Origin-Verify}; may only be blank
+ *     with the {@code local} profile, which then skips the check
  * @param trustedProxyHops proxies that append to {@code X-Forwarded-For} in front of the app
  *     (CloudFront, then the load balancer = 2); used to find the visitor's real IP
  * @param timeZone the restaurant's time zone; all booking rules use it

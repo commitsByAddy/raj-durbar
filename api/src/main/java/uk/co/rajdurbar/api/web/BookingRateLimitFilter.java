@@ -35,7 +35,7 @@ public class BookingRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !("POST".equals(request.getMethod()) && "/api/bookings".equals(request.getRequestURI()));
+        return !("POST".equals(request.getMethod()) && "/api/bookings".equals(RequestPaths.of(request)));
     }
 
     @Override

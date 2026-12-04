@@ -20,6 +20,7 @@ public final class ClientIp {
         }
         String[] hops = xff.split(",");
         int index = hops.length - trustedHops;
-        return (index >= 0 ? hops[index] : hops[0]).strip();
+        // Fewer entries than proxies means the request didn't come through them: don't trust the header.
+        return index >= 0 ? hops[index].strip() : request.getRemoteAddr();
     }
 }

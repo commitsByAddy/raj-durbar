@@ -36,6 +36,7 @@ management:
 
 app:
   # Shared secret CloudFront adds as X-Origin-Verify (from Secrets Manager in AWS).
+  # Required: the app won't start without it unless the 'local' profile is active.
   origin-verify-secret: ${ORIGIN_VERIFY_SECRET:}
   trusted-proxy-hops: 2
   time-zone: Europe/London

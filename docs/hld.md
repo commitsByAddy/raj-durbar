@@ -154,7 +154,9 @@ sequenceDiagram
   with the RDS CA bundle included in the image.
 - HikariCP pool, at most about 10 connections. `db.t4g.micro` handles that comfortably.
 - **Flyway** runs migrations at startup, using a separate `migrator` role with schema-change
-  rights. `app_user` and the `migrator` role are created in the first migration step.
+  rights. Both roles are created once per environment, before the API's first start, by
+  [`api/db/bootstrap-roles.sql`](../api/db/bootstrap-roles.sql) run as the master user from a one-off
+  ECS task (the API's own task can't start until the roles exist).
 
 ### 3.3 How people connect (admin and debugging)
 There's no bastion server and no public database port. When a person needs `psql`:

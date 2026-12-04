@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -28,13 +29,18 @@ public class OriginVerifyFilter extends OncePerRequestFilter {
 
     private final byte[] secret;
 
-    public OriginVerifyFilter(AppProperties props) {
+    public OriginVerifyFilter(AppProperties props, Environment env) {
         this.secret = props.originVerifySecret().getBytes(StandardCharsets.UTF_8);
+        // Fail closed: a missing secret in AWS must stop the app, not open the API to direct calls.
+        if (secret.length == 0 && !env.matchesProfiles("local")) {
+            throw new IllegalStateException(
+                    "app.origin-verify-secret (ORIGIN_VERIFY_SECRET) is not set. Only the 'local' profile may run without it.");
+        }
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return secret.length == 0 || !request.getRequestURI().startsWith("/api/");
+        return secret.length == 0 || !RequestPaths.of(request).startsWith("/api/");
     }
 
     @Override

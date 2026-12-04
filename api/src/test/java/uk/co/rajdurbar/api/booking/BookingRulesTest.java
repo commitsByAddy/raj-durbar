@@ -69,6 +69,23 @@ class BookingRulesTest {
     }
 
     @Test
+    void aDayWithNothingLeftIsADateProblemLikeOnTheWebsite() {
+        // 8:31 pm on a Thursday: last table is 9:30 pm, which needs booking by 8:30 pm.
+        assertThat(rulesAt(20, 31).check(request("2026-12-03", "21:30")).errors())
+                .containsEntry("date", "Please choose a day we have tables for.")
+                .doesNotContainKey("time");
+    }
+
+    @Test
+    void usesUkSummerTime() {
+        // Wednesday 1 July 2026, 6:10 pm BST (17:10 UTC): earliest slot is 7:30 pm local.
+        Clock bst = Clock.fixed(ZonedDateTime.of(2026, 7, 1, 18, 10, 0, 0, UK).toInstant(), UK);
+        BookingRules rules = new BookingRules(HOURS, bst);
+        assertThat(rules.check(request("2026-07-01", "19:00")).errors()).containsKey("time");
+        assertThat(rules.check(request("2026-07-01", "19:30")).ok()).isTrue();
+    }
+
+    @Test
     void rejectsPastDaysAndNonsense() {
         BookingRules rules = rulesAt(9, 0);
         assertThat(rules.check(request("2026-12-02", "19:00")).errors()).containsKey("date");

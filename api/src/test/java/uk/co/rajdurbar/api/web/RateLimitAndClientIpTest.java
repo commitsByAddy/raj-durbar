@@ -67,5 +67,11 @@ class RateLimitAndClientIpTest {
         MockHttpServletRequest direct = new MockHttpServletRequest();
         direct.setRemoteAddr("10.0.0.9");
         assertThat(ClientIp.of(direct, 2)).isEqualTo("10.0.0.9");
+
+        // One entry can't have come through both proxies, so it isn't trusted.
+        MockHttpServletRequest forged = new MockHttpServletRequest();
+        forged.setRemoteAddr("10.0.0.9");
+        forged.addHeader("X-Forwarded-For", "6.6.6.6");
+        assertThat(ClientIp.of(forged, 2)).isEqualTo("10.0.0.9");
     }
 }

@@ -61,9 +61,19 @@ create table booking (
     notes         text,
     source        text     not null default 'WEB' check (source in ('WEB', 'STAFF')),
     created_at    timestamptz not null default now(),
-    updated_at    timestamptz not null default now(),
     anonymised_at timestamptz,
     check (anonymised_at is not null or (guest_name is not null and guest_phone is not null))
 );
 create index booking_date_idx on booking (booking_date, booking_time);
 create index booking_anonymise_idx on booking (booking_date) where anonymised_at is null;
+
+-- app_user gets read/write on new tables through default privileges
+-- (db/bootstrap-roles.sql), which would include Flyway's own history table.
+-- Take that one back. Skipped where app_user doesn't exist (local, tests).
+do $$
+begin
+    if exists (select 1 from pg_roles where rolname = 'app_user') then
+        revoke all on flyway_schema_history from app_user;
+    end if;
+end
+$$;
