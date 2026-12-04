@@ -94,7 +94,7 @@ The menu, opening hours and offers are **not** baked into the build. The pages f
 HTML keeps the pages useful if the API is down.
 
 ### 2.2 API (Spring Boot container)
-1. `./gradlew test bootJar`, then `docker build` (Java 21, small JRE base image, non-root user),
+1. `./gradlew test bootJar`, then `docker build` (Java 25 LTS, small JRE base image, non-root user),
    targeting ARM64 (Graviton) for lower Fargate cost.
 2. Push to ECR, tagged with the **git commit SHA**. Tags are immutable, so production deploys
    exactly what staging tested.
@@ -154,7 +154,9 @@ sequenceDiagram
   with the RDS CA bundle included in the image.
 - HikariCP pool, at most about 10 connections. `db.t4g.micro` handles that comfortably.
 - **Flyway** runs migrations at startup, using a separate `migrator` role with schema-change
-  rights. `app_user` and the `migrator` role are created in the first migration step.
+  rights. Both roles are created once per environment, before the API's first start, by
+  [`api/db/bootstrap-roles.sql`](../api/db/bootstrap-roles.sql) run as the master user from a one-off
+  ECS task (the API's own task can't start until the roles exist).
 
 ### 3.3 How people connect (admin and debugging)
 There's no bastion server and no public database port. When a person needs `psql`:
