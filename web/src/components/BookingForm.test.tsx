@@ -102,6 +102,21 @@ describe('BookingForm', () => {
     expect(await screen.findByText('We could not send email to this address.')).toBeTruthy();
   });
 
+  it('shows API errors for fields the form has no place for', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ errors: { partySize: 'We take online bookings for 1 to 8 guests.' } }), {
+          status: 400,
+        }),
+      ),
+    );
+    const user = setup();
+    await fillValid(user);
+    await user.click(screen.getByRole('button', { name: 'Request my booking' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('We take online bookings for 1 to 8 guests.');
+  });
+
   it('suggests calling when the request cannot be sent', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     const user = setup();

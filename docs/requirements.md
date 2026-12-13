@@ -17,7 +17,7 @@ Stack and repo layout are in the [README](../README.md); account setup is in
 | Part | Tech |
 |---|---|
 | Website | Astro + React, static, S3 + CloudFront |
-| API | Spring Boot 3, Java 21, behind CloudFront at `/api/*` |
+| API | Spring Boot 4, Java 25 (LTS), behind CloudFront at `/api/*` |
 | Database | RDS Postgres (private, encrypted) |
 | Email | Amazon SES |
 | DNS / TLS | Route 53, ACM |

@@ -110,8 +110,15 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
       }
       const data = await res.json().catch(() => null);
       if (res.status === 400 && data?.errors) {
-        setErrors(data.errors as FieldErrors);
-        focusFirstError(data.errors);
+        const all = data.errors as Record<string, string>;
+        const shown = Object.fromEntries(
+          Object.entries(all).filter(([field]) => (FIELD_ORDER as string[]).includes(field)),
+        ) as FieldErrors;
+        setErrors(shown);
+        // Errors for fields the form doesn't show (e.g. partySize) go at the top, so nothing is silent.
+        const other = Object.entries(all).find(([field]) => !(FIELD_ORDER as string[]).includes(field));
+        if (other) setFormError(other[1]);
+        focusFirstError(shown);
       } else if (res.status === 429) {
         setFormError(`Too many requests from this device. Please call us on ${phoneDisplay} to book.`);
       } else {

@@ -150,10 +150,10 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 - [ ] Staff content admin: menu, prices, hours, offers
 - [ ] Accessibility check (WCAG 2.2 AA) and Lighthouse mobile ≥ 90
 
-**API (`api/`, Spring Boot 3, Java 21)**
-- [ ] Project set up, Flyway, `app_user` / `migrator` roles, IAM DB auth via the AWS JDBC wrapper
-- [ ] Public endpoints: menu, hours, offers, `POST /api/bookings` with every validation rule
-- [ ] Rate limiting + honeypot; `X-Origin-Verify` check
+**API (`api/`, Spring Boot 4, Java 25)**
+- [ ] Project set up, Flyway, `app_user` / `migrator` roles, IAM DB auth via the AWS JDBC wrapper. Done except IAM DB auth (comes with `modules/api`)
+- [x] Public endpoints: menu, hours, offers, `POST /api/bookings` with every validation rule
+- [x] Rate limiting + honeypot; `X-Origin-Verify` check
 - [ ] Staff auth: shared password (Argon2), lockout, secure session cookie, 12-hour idle timeout
 - [ ] Staff endpoints: bookings and content admin
 - [ ] SES emails: received / confirmed / declined / changed

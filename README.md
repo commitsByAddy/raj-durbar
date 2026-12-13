@@ -5,7 +5,7 @@ Indian & Nepalese restaurant website with online table booking.
 | Part | Tech | Folder |
 |---|---|---|
 | Website | Astro + React | `web/` (coming next) |
-| Booking API | Spring Boot 3, Java 21, Postgres | `api/` (coming next) |
+| Booking API | Spring Boot 4, Java 25 (LTS), Postgres | `api/` |
 | Infrastructure | Terraform on AWS, London (eu-west-2) | `infra/` |
 | Docs | Setup guides and decisions | `docs/` |
 
