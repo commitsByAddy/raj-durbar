@@ -44,6 +44,11 @@ public class RateLimiter {
         }
     }
 
+    /** Forgets a key's requests, e.g. after a successful sign-in. */
+    public void reset(String key) {
+        hits.remove(key);
+    }
+
     /** Drops keys with no recent requests, so memory doesn't grow forever. */
     public void evictIdle() {
         Instant cutoff = clock.instant().minus(window);

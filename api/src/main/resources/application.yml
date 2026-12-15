@@ -40,6 +40,14 @@ app:
   origin-verify-secret: ${ORIGIN_VERIFY_SECRET:}
   trusted-proxy-hops: 2
   time-zone: Europe/London
+  staff:
+    # Argon2id hash of the shared staff password, from ./gradlew hashStaffPassword
+    # (Secrets Manager in AWS). Required unless the 'local' profile is active.
+    password-hash: ${STAFF_PASSWORD_HASH:}
+    idle-timeout: 12h
+    max-attempts-per-visitor: 5
+    max-attempts-overall: 100
+    attempt-window: 15m
   booking-rate-limit:
     max-requests: 5
     window: 10m

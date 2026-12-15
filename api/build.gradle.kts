@@ -24,6 +24,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-jdbc")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.flywaydb:flyway-database-postgresql")
+	// Argon2id for the staff password; Spring's encoder uses Bouncy Castle's implementation.
+	implementation("org.springframework.security:spring-security-crypto")
+	implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -41,4 +44,13 @@ tasks.withType<Test> {
 		// Show each test in CI logs, so skipped integration tests are visible.
 		events("passed", "skipped", "failed")
 	}
+}
+
+// Prints the Argon2id hash to store as STAFF_PASSWORD_HASH (docs/checklist.md, Phase 8).
+tasks.register<JavaExec>("hashStaffPassword") {
+	group = "application"
+	description = "Hashes a new shared staff password for STAFF_PASSWORD_HASH"
+	classpath = sourceSets["main"].runtimeClasspath
+	mainClass = "uk.co.rajdurbar.api.staff.HashStaffPassword"
+	standardInput = System.`in`
 }
