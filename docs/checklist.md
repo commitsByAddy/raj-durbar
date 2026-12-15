@@ -154,7 +154,7 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 - [ ] Project set up, Flyway, `app_user` / `migrator` roles, IAM DB auth via the AWS JDBC wrapper. Done except IAM DB auth (comes with `modules/api`)
 - [x] Public endpoints: menu, hours, offers, `POST /api/bookings` with every validation rule
 - [x] Rate limiting + honeypot; `X-Origin-Verify` check
-- [ ] Staff auth: shared password (Argon2), lockout, secure session cookie, 12-hour idle timeout
+- [x] Staff auth: shared password (Argon2), lockout, secure session cookie, 12-hour idle timeout. Hash with `./gradlew hashStaffPassword`; stored as `STAFF_PASSWORD_HASH`
 - [ ] Staff endpoints: bookings and content admin
 - [ ] SES emails: received / confirmed / declined / changed
 - [ ] Daily GDPR job: anonymise bookings older than 12 months; tested; logs a count

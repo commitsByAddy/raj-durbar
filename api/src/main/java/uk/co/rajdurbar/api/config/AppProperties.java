@@ -15,13 +15,30 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     (CloudFront, then the load balancer = 2); used to find the visitor's real IP
  * @param timeZone the restaurant's time zone; all booking rules use it
  * @param bookingRateLimit per-IP limit on {@code POST /api/bookings}
+ * @param staff the shared staff sign-in
  */
 @ConfigurationProperties("app")
 public record AppProperties(
         @DefaultValue("") String originVerifySecret,
         @DefaultValue("2") int trustedProxyHops,
         @DefaultValue("Europe/London") ZoneId timeZone,
-        @DefaultValue RateLimit bookingRateLimit) {
+        @DefaultValue RateLimit bookingRateLimit,
+        @DefaultValue Staff staff) {
 
     public record RateLimit(@DefaultValue("5") int maxRequests, @DefaultValue("10m") Duration window) {}
+
+    /**
+     * @param passwordHash Argon2id hash of the shared password; may only be blank with the
+     *     {@code local} profile, which then disables staff sign-in
+     * @param idleTimeout a session ends after this long without a request
+     * @param maxAttemptsPerVisitor sign-in attempts allowed per IP in {@code attemptWindow}
+     * @param maxAttemptsOverall sign-in attempts allowed from everyone in {@code attemptWindow},
+     *     against guessing from many IPs; high enough that one person can't easily lock staff out
+     */
+    public record Staff(
+            @DefaultValue("") String passwordHash,
+            @DefaultValue("12h") Duration idleTimeout,
+            @DefaultValue("5") int maxAttemptsPerVisitor,
+            @DefaultValue("100") int maxAttemptsOverall,
+            @DefaultValue("15m") Duration attemptWindow) {}
 }

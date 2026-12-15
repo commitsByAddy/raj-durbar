@@ -14,6 +14,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +26,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.DockerClientFactory;
 
@@ -37,6 +40,8 @@ import org.testcontainers.DockerClientFactory;
 @SpringBootTest(properties = {
         "app.origin-verify-secret=test-secret",
         "app.booking-rate-limit.max-requests=5",
+        // "correct horse battery staple"
+        "app.staff.password-hash=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU",
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, ApiIntegrationTest.FixedClock.class})
@@ -172,5 +177,102 @@ class ApiIntegrationTest {
         mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
                         .contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isCreated());
+    }
+
+    // ---- Staff sign-in ----
+
+    private static final String STAFF_COOKIE = "__Host-rd_staff";
+
+    private static String password(String password) {
+        return "{\"password\":\"" + password + "\"}";
+    }
+
+    /** Signs in from a fresh IP and returns the session token. */
+    private String signIn() throws Exception {
+        MockHttpServletResponse res = mvc.perform(viaCloudFront(post("/api/staff/login"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(password("correct horse battery staple")))
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse();
+        return res.getCookie(STAFF_COOKIE).getValue();
+    }
+
+    private ResultActions checkSession(String token) throws Exception {
+        return mvc.perform(viaCloudFront(get("/api/staff/session"), freshIp()).cookie(new Cookie(STAFF_COOKIE, token)));
+    }
+
+    @Test
+    void signsStaffInWithASecureCookieAndOutAgain() throws Exception {
+        String setCookie = mvc.perform(viaCloudFront(post("/api/staff/login"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(password("correct horse battery staple")))
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse().getHeader("Set-Cookie");
+        assertThat(setCookie).startsWith(STAFF_COOKIE + "=").contains("HttpOnly", "Secure", "SameSite=Strict",
+                "Path=/", "Max-Age=43200");
+        String token = setCookie.substring(STAFF_COOKIE.length() + 1, setCookie.indexOf(';'));
+
+        // Only the token's hash is stored.
+        assertThat(jdbc.sql("select count(*) from staff_session where id = ?").param(token)
+                .query(Integer.class).single()).isZero();
+
+        checkSession(token).andExpect(status().isNoContent());
+        mvc.perform(viaCloudFront(get("/api/staff/session"), freshIp()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").exists());
+
+        mvc.perform(viaCloudFront(post("/api/staff/logout"), freshIp()).cookie(new Cookie(STAFF_COOKIE, token)))
+                .andExpect(status().isNoContent());
+        checkSession(token).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refusesAWrongPassword() throws Exception {
+        mvc.perform(viaCloudFront(post("/api/staff/login"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(password("guess")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message", is("That password isn't right.")))
+                .andExpect(result -> assertThat(result.getResponse().getHeader("Set-Cookie")).isNull());
+    }
+
+    @Test
+    void protectsEveryStaffPath() throws Exception {
+        for (String path : new String[] {"/api/staff", "/api/staff/session", "/api/staff/bookings",
+                "/api/staff/session;x=1", "/api/staff/nothing-here"}) {
+            mvc.perform(viaCloudFront(get(path), freshIp()))
+                    .andExpect(status().isUnauthorized());
+        }
+        checkSession("made-up-token").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void endsASessionAfterTwelveIdleHours() throws Exception {
+        String token = signIn();
+        // As if the last request was 12 hours ago (the app's clock is fixed at 09:00 UTC).
+        jdbc.sql("update staff_session set expires_at = timestamptz '2026-12-03 08:59:00+00'").update();
+        checkSession(token)
+                .andExpect(status().isUnauthorized())
+                .andExpect(result -> assertThat(result.getResponse().getHeader("Set-Cookie")).contains("Max-Age=0"));
+    }
+
+    @Test
+    void aNewPasswordSignsEveryDeviceOut() throws Exception {
+        String token = signIn();
+        jdbc.sql("update staff_session set password_tag = 'old-password'").update();
+        checkSession(token).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void locksOutAVisitorAfterFiveAttempts() throws Exception {
+        String ip = freshIp();
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(viaCloudFront(post("/api/staff/login"), ip)
+                            .contentType(MediaType.APPLICATION_JSON).content(password("guess " + i)))
+                    .andExpect(status().isUnauthorized());
+        }
+        // Even the right password is refused while locked out.
+        mvc.perform(viaCloudFront(post("/api/staff/login"), ip)
+                        .contentType(MediaType.APPLICATION_JSON).content(password("correct horse battery staple")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").exists());
+        signIn();  // another visitor is unaffected
     }
 }
