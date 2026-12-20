@@ -54,7 +54,7 @@ The goal is an API a newcomer can guess: once you've seen one resource, you know
 
 ## Errors: RFC 9457 Problem Details
 
-Every 4xx and 5xx body is `application/problem+json`. Use Spring's `ProblemDetail`; see [references/problem-details.md](references/problem-details.md) for the fields, the type URIs, and Spring code.
+Every 4xx and 5xx body is `application/problem+json`, built with `uk.co.rajdurbar.api.web.Problems` (never a hand-made map). See [references/problem-details.md](references/problem-details.md) for the fields, our problem types, and where the code lives.
 
 | Status | When | Google equivalent |
 | --- | --- | --- |
