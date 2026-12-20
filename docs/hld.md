@@ -247,7 +247,9 @@ sequenceDiagram
 
 **Staff confirm:** staff sign in (shared password, Argon2 hash, rate-limited, HttpOnly + Secure +
 SameSite=Strict session cookie, 12-hour idle timeout). Confirming or declining runs
-`PATCH /api/staff/bookings/{id}`, which updates the row and sends the guest an email through SES.
+`POST /api/staff/bookings/{id}:confirm` or `:decline`, which updates the row and sends the guest an
+email through SES. Edits, cancellations and no-shows use `PATCH /api/staff/bookings/{id}` and send
+no email.
 
 Because the site and the API share one domain through CloudFront, the browser doesn't need any
 cross-origin (CORS) setup and the session cookie is first-party. The API rejects requests
