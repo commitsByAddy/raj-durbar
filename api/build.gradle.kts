@@ -46,6 +46,8 @@ tasks.withType<Test> {
 	testLogging {
 		// Show each test in CI logs, so skipped integration tests are visible.
 		events("passed", "skipped", "failed")
+		// Full assertion messages in CI logs, so a failure can be fixed without a rerun.
+		exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 	}
 }
 

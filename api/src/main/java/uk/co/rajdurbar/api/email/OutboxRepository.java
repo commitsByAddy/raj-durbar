@@ -1,5 +1,7 @@
 package uk.co.rajdurbar.api.email;
 
+import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,7 +17,7 @@ public class OutboxRepository {
 
     /** An email claimed for sending. {@code attempts} includes this one. */
     record Claimed(UUID id, UUID bookingId, String kind, String toAddress, String subject, String body,
-            int attempts) {}
+            int attempts, OffsetDateTime createdAt) {}
 
     private final JdbcClient jdbc;
 
@@ -37,8 +39,9 @@ public class OutboxRepository {
     }
 
     /**
-     * Claims up to {@code limit} due emails for two minutes. {@code skip locked}
-     * and the lease mean two API tasks never claim the same email.
+     * Claims up to {@code limit} due emails for two minutes, oldest first, so a
+     * guest gets "confirmed" before "changed". {@code skip locked} and the lease
+     * mean two API tasks never claim the same email.
      */
     List<Claimed> claimDue(int limit) {
         return jdbc.sql("""
@@ -50,10 +53,14 @@ public class OutboxRepository {
                                order by created_at
                                limit :limit
                                  for update skip locked)
-                returning id, booking_id, kind, to_address, subject, body, attempts""")
+                returning id, booking_id, kind, to_address, subject, body, attempts, created_at""")
                 .param("limit", limit)
                 .query(Claimed.class)
-                .list();
+                .list()
+                .stream()
+                // update … returning gives rows in no particular order.
+                .sorted(Comparator.comparing(Claimed::createdAt))
+                .toList();
     }
 
     void sent(UUID id) {

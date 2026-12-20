@@ -20,7 +20,7 @@ class OutboxSenderTest {
 
     private static OutboxRepository.Claimed email(String to) {
         return new OutboxRepository.Claimed(UUID.randomUUID(), UUID.randomUUID(), "CONFIRMED", to, "Subject",
-                "Body", 1);
+                "Body", 1, java.time.OffsetDateTime.now());
     }
 
     @Test
