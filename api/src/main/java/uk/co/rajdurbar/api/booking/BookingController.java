@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.web.Problems;
+
 @RestController
 public class BookingController {
 
@@ -25,11 +27,12 @@ public class BookingController {
     }
 
     /**
-     * 201 {@code {"id": "…", "status": "PENDING"}}, or 400 {@code {"errors": {"field": "message"}}}.
+     * 201 {@code {"id": "…", "status": "PENDING"}}, or a 400 problem detail with
+     * {@code "errors": {"field": "message"}}.
      * Guest details are never logged (hld.md 3.4); log lines use the booking id only.
      */
     @PostMapping("/api/bookings")
-    public ResponseEntity<Map<String, Object>> create(@RequestBody BookingRequest request) {
+    public ResponseEntity<?> create(@RequestBody BookingRequest request) {
         if (request.website() != null && !request.website().isBlank()) {
             // Honeypot filled in: almost certainly a bot. Look successful, save nothing.
             log.info("Booking request dropped: honeypot field filled");
@@ -37,7 +40,7 @@ public class BookingController {
         }
         BookingRules.Result result = rules.check(request);
         if (!result.ok()) {
-            return ResponseEntity.badRequest().body(Map.of("errors", result.errors()));
+            return Problems.fields(result.errors());
         }
         UUID id = bookings.insertPending(result.valid());
         log.info("Booking {} received for {} {} ({} guests)", id, result.valid().date(), result.valid().time(),

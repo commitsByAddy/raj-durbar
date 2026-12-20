@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +25,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import uk.co.rajdurbar.api.web.ApiErrors;
 
 /**
  * Routing and status rules without a database, so they run on any machine.
@@ -41,7 +44,7 @@ class StaffBookingControllerTest {
         bookings = mock(BookingRepository.class);
         StaffBookingController controller = new StaffBookingController(mock(StaffBookingRules.class), bookings,
                 Clock.systemUTC());
-        mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiErrors()).build();
     }
 
     private static BookingRepository.Row row(BookingStatus status) {
@@ -88,6 +91,11 @@ class StaffBookingControllerTest {
 
         mvc.perform(post("/api/staff/bookings/" + ID + ":confirm"))
                 .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/not-allowed-now")))
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.detail", is("Only a pending request can be confirmed. This one is cancelled.")))
+                .andExpect(jsonPath("$.instance", is("/api/staff/bookings/" + ID + ":confirm")))
                 .andExpect(jsonPath("$.errors.status",
                         is("Only a pending request can be confirmed. This one is cancelled.")));
     }
@@ -98,7 +106,10 @@ class StaffBookingControllerTest {
         when(bookings.update(any(), any(), any(), any())).thenReturn(false);
 
         mvc.perform(post("/api/staff/bookings/" + ID + ":decline"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/changed-elsewhere")))
+                .andExpect(jsonPath("$.message", is("This booking was just changed on another device. Please refresh and try again.")));
     }
 
     @Test
@@ -122,6 +133,22 @@ class StaffBookingControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.status", is("Use Decline to turn a booking request down.")));
         verify(bookings, never()).update(any(), any(), any(), any());
+    }
+
+    @Test
+    void badJsonAndBugsAreProblemsToo() throws Exception {
+        mvc.perform(patch("/api/staff/bookings/" + ID).contentType(MediaType.APPLICATION_JSON).content("{nope"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/unreadable")));
+
+        when(bookings.find(any())).thenThrow(new IllegalStateException("select * from booking -- secret"));
+        mvc.perform(post("/api/staff/bookings/" + ID + ":confirm"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status", is(500)))
+                .andExpect(jsonPath("$.detail").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret"))));
     }
 
     @Test

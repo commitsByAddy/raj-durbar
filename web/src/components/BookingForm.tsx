@@ -123,7 +123,7 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
         setFormError(`Too many requests from this device. Please call us on ${phoneDisplay} to book.`);
       } else {
         setFormError(
-          data?.message ?? `Sorry, we couldn't send your request. Please try again, or call us on ${phoneDisplay}.`,
+          data?.detail ?? data?.message ?? `Sorry, we couldn't send your request. Please try again, or call us on ${phoneDisplay}.`,
         );
       }
     } catch {

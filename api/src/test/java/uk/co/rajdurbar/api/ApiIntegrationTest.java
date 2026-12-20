@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -149,7 +151,35 @@ class ApiIntegrationTest {
         mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
                         .contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(jsonPath("$.detail").exists());
+    }
+
+    /** RFC 9457 everywhere: controllers, Spring's own errors, filters and the sign-in check. */
+    @Test
+    void everyErrorIsAProblemDetail() throws Exception {
+        String problem = "application/problem+json";
+        mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID.replace("19:00", "23:30")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(problem))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/invalid-fields")))
+                .andExpect(jsonPath("$.instance", is("/api/bookings")))
+                .andExpect(jsonPath("$.errors.time").exists());
+        // Straight to the load balancer, without CloudFront's secret.
+        mvc.perform(get("/api/public/menu"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(problem))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/forbidden")));
+        mvc.perform(viaCloudFront(get("/api/staff/bookings"), freshIp()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(problem))
+                .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/sign-in-needed")));
+        mvc.perform(viaCloudFront(get("/api/public/nothing-here"), freshIp()))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(problem));
+        mvc.perform(viaCloudFront(delete("/api/bookings"), freshIp()))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(problem));
     }
 
     @Test
@@ -181,7 +211,7 @@ class ApiIntegrationTest {
         mvc.perform(viaCloudFront(post("/api/bookings"), ip)
                         .contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(jsonPath("$.detail").exists());
         // A different visitor is unaffected.
         mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
                         .contentType(MediaType.APPLICATION_JSON).content(VALID))
@@ -226,7 +256,7 @@ class ApiIntegrationTest {
         checkSession(token).andExpect(status().isNoContent());
         mvc.perform(viaCloudFront(get("/api/staff/session"), freshIp()))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(jsonPath("$.detail").exists());
 
         mvc.perform(viaCloudFront(post("/api/staff/logout"), freshIp()).cookie(new Cookie(STAFF_COOKIE, token)))
                 .andExpect(status().isNoContent());
@@ -238,7 +268,7 @@ class ApiIntegrationTest {
         mvc.perform(viaCloudFront(post("/api/staff/login"), freshIp())
                         .contentType(MediaType.APPLICATION_JSON).content(password("guess")))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message", is("That password isn't right.")))
+                .andExpect(jsonPath("$.detail", is("That password isn't right.")))
                 .andExpect(result -> assertThat(result.getResponse().getHeader("Set-Cookie")).isNull());
     }
 
@@ -281,7 +311,7 @@ class ApiIntegrationTest {
         mvc.perform(viaCloudFront(post("/api/staff/login"), ip)
                         .contentType(MediaType.APPLICATION_JSON).content(password("correct horse battery staple")))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.message").exists());
+                .andExpect(jsonPath("$.detail").exists());
         signIn();  // another visitor is unaffected
     }
 

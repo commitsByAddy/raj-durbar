@@ -3,8 +3,10 @@ package uk.co.rajdurbar.api.staff;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.HandlerInterceptor;
+
+import uk.co.rajdurbar.api.web.Problems;
 
 /**
  * Requires a live staff session for {@code /api/staff/**} (see StaffWebConfig).
@@ -30,9 +32,8 @@ class StaffAuthInterceptor implements HandlerInterceptor {
         if (token != null) {
             response.addHeader(HttpHeaders.SET_COOKIE, StaffCookie.clear());
         }
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write("{\"message\":\"Please sign in.\"}");
+        Problems.write(request, response, HttpStatus.UNAUTHORIZED, "sign-in-needed", "Please sign in",
+                "Please sign in.");
         return false;
     }
 }

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import uk.co.rajdurbar.api.config.AppProperties;
 import uk.co.rajdurbar.api.web.ClientIp;
+import uk.co.rajdurbar.api.web.Problems;
 
 /**
  * Staff sign-in with the one shared password (requirements.md 2.4).
@@ -43,22 +44,19 @@ public class StaffAuthController {
         this.props = props;
     }
 
-    /** 204 with the session cookie; 401 wrong password; 429 locked out. */
+    /** 204 with the session cookie; 401 wrong password; 429 locked out (problem details). */
     @PostMapping(LOGIN)
-    public ResponseEntity<Map<String, String>> login(@RequestBody LoginRequest body, HttpServletRequest request) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest body, HttpServletRequest request) {
         String ip = ClientIp.of(request, props.trustedProxyHops());
         if (!throttle.tryAttempt(ip)) {
             log.warn("Staff sign-in refused: too many attempts");
             long wait = props.staff().attemptWindow().toSeconds();
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(wait))
-                    .body(Map.of("message", "Too many sign-in attempts. Please wait " + (wait / 60)
-                            + " minutes and try again."));
+            return Problems.tooManyRequests(wait, "Too many sign-in attempts. Please wait " + (wait / 60)
+                    + " minutes and try again.");
         }
         if (!password.matches(body.password())) {
             log.warn("Staff sign-in failed: wrong password");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "That password isn't right."));
+            return Problems.wrongPassword("That password isn't right.");
         }
         throttle.succeeded(ip);
         String token = sessions.create();

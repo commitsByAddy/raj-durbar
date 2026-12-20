@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -49,7 +50,8 @@ public class OriginVerifyFilter extends OncePerRequestFilter {
         String sent = request.getHeader(HEADER);
         // Constant-time comparison so the secret can't be guessed byte by byte.
         if (sent == null || !MessageDigest.isEqual(secret, sent.getBytes(StandardCharsets.UTF_8))) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            Problems.write(request, response, HttpStatus.FORBIDDEN, "forbidden", "Forbidden",
+                    "This address only accepts requests through the website.");
             return;
         }
         chain.doFilter(request, response);

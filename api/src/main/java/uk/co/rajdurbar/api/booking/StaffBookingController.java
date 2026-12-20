@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.web.Problems;
+
 /**
  * Staff bookings screen (requirements.md 2.4): list by day, filter by status,
  * add, edit, confirm, decline, cancel. {@code StaffWebConfig} requires a
@@ -63,7 +65,7 @@ public class StaffBookingController {
      * {@code ?status=PENDING} etc. narrows either. 200 {@code {"bookings": [...]}}.
      */
     @GetMapping(PATH)
-    public ResponseEntity<Map<String, Object>> list(@RequestParam(required = false) String date,
+    public ResponseEntity<?> list(@RequestParam(required = false) String date,
             @RequestParam(required = false) String status) {
         BookingStatus filter = null;
         if (status != null && !status.isBlank()) {
@@ -89,7 +91,7 @@ public class StaffBookingController {
 
     /** A phone or walk-in booking, saved as CONFIRMED. 201 with the booking, or 400 {@code {"errors": …}}. */
     @PostMapping(PATH)
-    public ResponseEntity<Map<String, Object>> create(@RequestBody StaffBookingRequest request) {
+    public ResponseEntity<?> create(@RequestBody StaffBookingRequest request) {
         if (request.status() != null) {
             return errors(Map.of("status", "New bookings are always confirmed."));
         }
@@ -110,17 +112,17 @@ public class StaffBookingController {
      * an already confirmed booking is a harmless 200, so the tablet can retry.
      */
     @PostMapping(PATH + "/{id}:confirm")
-    public ResponseEntity<Map<String, Object>> confirm(@PathVariable String id) {
+    public ResponseEntity<?> confirm(@PathVariable String id) {
         return decide(id, BookingStatus.CONFIRMED);
     }
 
     /** Turn a booking request down. Same rules as {@link #confirm}. */
     @PostMapping(PATH + "/{id}:decline")
-    public ResponseEntity<Map<String, Object>> decline(@PathVariable String id) {
+    public ResponseEntity<?> decline(@PathVariable String id) {
         return decide(id, BookingStatus.DECLINED);
     }
 
-    private ResponseEntity<Map<String, Object>> decide(String id, BookingStatus decision) {
+    private ResponseEntity<?> decide(String id, BookingStatus decision) {
         Lookup lookup = lookUp(id);
         if (lookup.failure() != null) {
             return lookup.failure();
@@ -131,8 +133,8 @@ public class StaffBookingController {
             return ResponseEntity.ok(Map.of("booking", View.of(stored)));
         }
         if (current != BookingStatus.PENDING) {
-            return errors(Map.of("status", "Only a pending request can be " + label(decision) + ". This one is "
-                    + label(current) + "."));
+            return Problems.notAllowedNow("status", "Only a pending request can be " + label(decision)
+                    + ". This one is " + label(current) + ".");
         }
         if (!bookings.update(stored.id(), current, unchanged(stored), decision)) {
             return changedElsewhere();
@@ -149,7 +151,7 @@ public class StaffBookingController {
      * or it's anonymised.
      */
     @PatchMapping(PATH + "/{id}")
-    public ResponseEntity<Map<String, Object>> update(@PathVariable String id,
+    public ResponseEntity<?> update(@PathVariable String id,
             @RequestBody StaffBookingRequest request) {
         Lookup lookup = lookUp(id);
         if (lookup.failure() != null) {
@@ -165,21 +167,21 @@ public class StaffBookingController {
                 return errors(Map.of("status", "Unknown status."));
             }
             if (current == BookingStatus.PENDING && next == BookingStatus.CONFIRMED) {
-                return errors(Map.of("status", "Use Confirm to accept a booking request."));
+                return Problems.notAllowedNow("status", "Use Confirm to accept a booking request.");
             }
             if (next == BookingStatus.DECLINED && current != BookingStatus.DECLINED) {
-                return errors(Map.of("status", "Use Decline to turn a booking request down."));
+                return Problems.notAllowedNow("status", "Use Decline to turn a booking request down.");
             }
             if (next != current && !current.canBecome(next)) {
-                return errors(Map.of("status", "A " + label(current) + " booking can't be marked "
-                        + label(next) + "."));
+                return Problems.notAllowedNow("status", "A " + label(current) + " booking can't be marked "
+                        + label(next) + ".");
             }
         }
 
         StaffBookingRules.Valid valid;
         if (request.changesDetails()) {
             if (!current.editable()) {
-                return errors(Map.of("status", "A " + label(current) + " booking can't be changed."));
+                return Problems.notAllowedNow("status", "A " + label(current) + " booking can't be changed.");
             }
             StaffBookingRules.Result result = rules.check(merge(stored, request), stored.bookingDate());
             if (!result.ok()) {
@@ -202,16 +204,16 @@ public class StaffBookingController {
     }
 
     /** The booking, or the response to send instead (404 unknown, 409 anonymised). */
-    private record Lookup(BookingRepository.Row row, ResponseEntity<Map<String, Object>> failure) {}
+    private record Lookup(BookingRepository.Row row, ResponseEntity<?> failure) {}
 
     private Lookup lookUp(String id) {
         Optional<BookingRepository.Row> found = parseId(id).flatMap(bookings::find);
         if (found.isEmpty()) {
-            return new Lookup(null, ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message", "We couldn't find that booking.")));
+            return new Lookup(null, Problems.notFound("We couldn't find that booking."));
         }
         if (found.get().anonymisedAt() != null) {
-            return new Lookup(null, conflict("This booking is over a year old and its details have been removed."));
+            return new Lookup(null,
+                    Problems.detailsRemoved("This booking is over a year old and its details have been removed."));
         }
         return new Lookup(found.get(), null);
     }
@@ -225,8 +227,8 @@ public class StaffBookingController {
                 s.guestEmail(), s.guestPhone(), s.notes(), s.tableLabel());
     }
 
-    private static ResponseEntity<Map<String, Object>> changedElsewhere() {
-        return conflict("This booking was just changed on another device. Please refresh and try again.");
+    private static ResponseEntity<?> changedElsewhere() {
+        return Problems.changedElsewhere("This booking was just changed on another device. Please refresh and try again.");
     }
 
     /** The stored booking with the request's non-null fields laid over it. */
@@ -255,11 +257,7 @@ public class StaffBookingController {
         return s == BookingStatus.NO_SHOW ? "no-show" : s.name().toLowerCase();
     }
 
-    private static ResponseEntity<Map<String, Object>> errors(Map<String, String> errors) {
-        return ResponseEntity.badRequest().body(Map.of("errors", errors));
-    }
-
-    private static ResponseEntity<Map<String, Object>> conflict(String message) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
+    private static ResponseEntity<?> errors(Map<String, String> errors) {
+        return Problems.fields(errors);
     }
 }
