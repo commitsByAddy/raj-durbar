@@ -31,9 +31,9 @@ public class BookingRules {
     static final int MAX_EMAIL = 254;
     static final int MAX_NOTES = 500;
 
-    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-    private static final Pattern PHONE_CHARS = Pattern.compile("^[\\d\\s()+-]+$");
-    private static final Pattern TIME = Pattern.compile("^\\d{2}:\\d{2}$");
+    static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    static final Pattern PHONE_CHARS = Pattern.compile("^[\\d\\s()+-]+$");
+    static final Pattern TIME = Pattern.compile("^\\d{2}:\\d{2}$");
 
     private final HoursRepository hours;
     private final Clock clock;

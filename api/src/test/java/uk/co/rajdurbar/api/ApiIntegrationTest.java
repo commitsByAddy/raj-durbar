@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +33,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.DockerClientFactory;
+
+import uk.co.rajdurbar.api.booking.BookingRepository;
+import uk.co.rajdurbar.api.booking.BookingStatus;
+import uk.co.rajdurbar.api.booking.StaffBookingRules;
 
 /**
  * Whole app against a real PostgreSQL 17 (Testcontainers): migrations, seed
@@ -70,6 +76,9 @@ class ApiIntegrationTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    BookingRepository bookings;
 
     /** Through "CloudFront": secret header, and a visitor IP unique to the call site unless given. */
     private static MockHttpServletRequestBuilder viaCloudFront(MockHttpServletRequestBuilder req, String visitorIp) {
@@ -274,5 +283,146 @@ class ApiIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.message").exists());
         signIn();  // another visitor is unaffected
+    }
+
+    // ---- Staff bookings ----
+
+    private ResultActions staff(MockHttpServletRequestBuilder req, String token, String body) throws Exception {
+        req = viaCloudFront(req, freshIp()).cookie(new Cookie(STAFF_COOKIE, token));
+        if (body != null) {
+            req = req.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(req);
+    }
+
+    /** Saves an online request and returns its id. */
+    private String onlineBooking(String date) throws Exception {
+        String body = VALID.replace("2026-12-05", date);
+        String json = mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+    }
+
+    @Test
+    void staffAddAPhoneBookingAsConfirmed() throws Exception {
+        String token = signIn();
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-10","time":"19:15","partySize":14,"name":"Office party",
+                 "phone":"01932 000000","table":"10 + 11"}""")
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.matchesPattern("/api/staff/bookings/[0-9a-f-]{36}")))
+                .andExpect(jsonPath("$.booking.status", is("CONFIRMED")))
+                .andExpect(jsonPath("$.booking.source", is("STAFF")))
+                .andExpect(jsonPath("$.booking.time", is("19:15")))
+                .andExpect(jsonPath("$.booking.partySize", is(14)))
+                .andExpect(jsonPath("$.booking.email", nullValue()))
+                .andExpect(jsonPath("$.booking.table", is("10 + 11")));
+
+        staff(get("/api/staff/bookings").param("date", "2026-12-10").param("status", "CONFIRMED"), token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookings[?(@.name == 'Office party')]", hasSize(1)));
+
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-10","time":"19:15","partySize":51,"name":"","phone":"01932 000000"}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.partySize").exists())
+                .andExpect(jsonPath("$.errors.name").exists());
+    }
+
+    @Test
+    void staffConfirmEditAndCancelAnOnlineRequest() throws Exception {
+        String token = signIn();
+        String id = onlineBooking("2026-12-11");
+
+        staff(get("/api/staff/bookings").param("date", "2026-12-11").param("status", "PENDING"), token, null)
+                .andExpect(jsonPath("$.bookings[?(@.id == '" + id + "')]", hasSize(1)));
+
+        // Accepting a request is its own action (it will email the guest), not a PATCH.
+        staff(patch("/api/staff/bookings/" + id), token, "{\"status\":\"CONFIRMED\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.status").exists());
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.booking.status", is("CONFIRMED")))
+                .andExpect(jsonPath("$.booking.notes", is("High chair please")));
+        // A retry from a flaky tablet is harmless.
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.booking.status", is("CONFIRMED")));
+        // Too late to decline once confirmed.
+        staff(post("/api/staff/bookings/" + id + ":decline"), token, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.status").exists());
+
+        // Missing fields stay as they are; "" clears an optional one.
+        staff(patch("/api/staff/bookings/" + id), token, "{\"partySize\":4,\"table\":\"7\",\"notes\":\"\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.booking.partySize", is(4)))
+                .andExpect(jsonPath("$.booking.table", is("7")))
+                .andExpect(jsonPath("$.booking.notes", nullValue()))
+                .andExpect(jsonPath("$.booking.name", is("Sam Patel")));
+
+        staff(patch("/api/staff/bookings/" + id), token, "{\"status\":\"PENDING\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.status").exists());
+
+        staff(patch("/api/staff/bookings/" + id), token, "{\"status\":\"CANCELLED\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.booking.status", is("CANCELLED")));
+
+        // Cancelled is final: no edits.
+        staff(patch("/api/staff/bookings/" + id), token, "{\"notes\":\"late\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.status").exists());
+    }
+
+    @Test
+    void staffDeclineARequest() throws Exception {
+        String token = signIn();
+        String id = onlineBooking("2026-12-13");
+        staff(post("/api/staff/bookings/" + id + ":decline"), token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.booking.status", is("DECLINED")));
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, null)
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refusesAChangeAnotherDeviceBeatItTo() throws Exception {
+        String token = signIn();
+        String id = onlineBooking("2026-12-12");
+        // Read as PENDING here, declined elsewhere before this save lands.
+        BookingRepository.Row stored = bookings.find(java.util.UUID.fromString(id)).orElseThrow();
+        jdbc.sql("update booking set status = 'DECLINED' where id = ?::uuid").param(id).update();
+        StaffBookingRules.Valid same = new StaffBookingRules.Valid(stored.bookingDate(), stored.bookingTime(),
+                stored.partySize(), stored.guestName(), stored.guestEmail(), stored.guestPhone(), stored.notes(),
+                stored.tableLabel());
+        assertThat(bookings.update(stored.id(), BookingStatus.PENDING, same, BookingStatus.CONFIRMED)).isFalse();
+
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, null)
+                .andExpect(status().isBadRequest());
+        staff(post("/api/staff/bookings/00000000-0000-0000-0000-000000000000:confirm"), token, null)
+                .andExpect(status().isNotFound());
+        staff(post("/api/staff/bookings/not-a-uuid:confirm"), token, null)
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listsFromTodayByDefaultAndRejectsBadFilters() throws Exception {
+        String token = signIn();
+        jdbc.sql("""
+                insert into booking (booking_date, booking_time, party_size, guest_name, guest_phone, status, source)
+                values ('2026-12-01', '19:00', 2, 'Past guest', '07700 900123', 'CONFIRMED', 'STAFF')""").update();
+        staff(get("/api/staff/bookings"), token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookings[?(@.name == 'Past guest')]", hasSize(0)));
+        staff(get("/api/staff/bookings").param("status", "confirmed"), token, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.status").exists());
+        staff(get("/api/staff/bookings").param("date", "tomorrow"), token, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.date").exists());
     }
 }
