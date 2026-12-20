@@ -16,6 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param timeZone the restaurant's time zone; all booking rules use it
  * @param bookingRateLimit per-IP limit on {@code POST /api/bookings}
  * @param staff the shared staff sign-in
+ * @param email guest booking emails
  */
 @ConfigurationProperties("app")
 public record AppProperties(
@@ -23,7 +24,8 @@ public record AppProperties(
         @DefaultValue("2") int trustedProxyHops,
         @DefaultValue("Europe/London") ZoneId timeZone,
         @DefaultValue RateLimit bookingRateLimit,
-        @DefaultValue Staff staff) {
+        @DefaultValue Staff staff,
+        @DefaultValue Email email) {
 
     public record RateLimit(@DefaultValue("5") int maxRequests, @DefaultValue("10m") Duration window) {}
 
@@ -41,4 +43,16 @@ public record AppProperties(
             @DefaultValue("5") int maxAttemptsPerVisitor,
             @DefaultValue("100") int maxAttemptsOverall,
             @DefaultValue("15m") Duration attemptWindow) {}
+
+    /**
+     * @param from sender shown to guests; replies go to this M365 mailbox
+     * @param sender {@code ses}, or {@code log} with the {@code local} profile only
+     * @param region SES region (London, where the domain identity is verified)
+     * @param pollInterval how often queued emails are sent
+     */
+    public record Email(
+            @DefaultValue("Raj Durbar <info@rajdurbar.co.uk>") String from,
+            @DefaultValue("ses") String sender,
+            @DefaultValue("eu-west-2") String region,
+            @DefaultValue("30s") Duration pollInterval) {}
 }

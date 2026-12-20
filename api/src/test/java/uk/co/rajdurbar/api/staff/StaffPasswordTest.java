@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
 import uk.co.rajdurbar.api.config.AppProperties;
+import uk.co.rajdurbar.api.email.EmailConfigTest;
 
 class StaffPasswordTest {
 
@@ -23,7 +24,8 @@ class StaffPasswordTest {
     static AppProperties props(String hash, int perVisitor, int overall) {
         return new AppProperties("", 2, ZoneId.of("Europe/London"),
                 new AppProperties.RateLimit(5, Duration.ofMinutes(10)),
-                new AppProperties.Staff(hash, Duration.ofHours(12), perVisitor, overall, Duration.ofMinutes(15)));
+                new AppProperties.Staff(hash, Duration.ofHours(12), perVisitor, overall, Duration.ofMinutes(15)),
+                EmailConfigTest.EMAIL);
     }
 
     private static MockEnvironment local() {

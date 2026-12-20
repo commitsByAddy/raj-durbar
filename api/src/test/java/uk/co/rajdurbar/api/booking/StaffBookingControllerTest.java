@@ -26,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import uk.co.rajdurbar.api.email.OutboxRepository;
 import uk.co.rajdurbar.api.web.ApiErrors;
 
 /**
@@ -37,13 +38,15 @@ class StaffBookingControllerTest {
     private static final UUID ID = UUID.fromString("11111111-2222-3333-4444-555555555555");
 
     private BookingRepository bookings;
+    private OutboxRepository outbox;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         bookings = mock(BookingRepository.class);
+        outbox = mock(OutboxRepository.class);
         StaffBookingController controller = new StaffBookingController(mock(StaffBookingRules.class), bookings,
-                Clock.systemUTC());
+                new BookingService(bookings, outbox), Clock.systemUTC());
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiErrors()).build();
     }
 
@@ -76,6 +79,39 @@ class StaffBookingControllerTest {
     }
 
     @Test
+    void confirmingQueuesTheGuestEmailWithStaffsNote() throws Exception {
+        when(bookings.find(ID)).thenReturn(Optional.of(row(BookingStatus.PENDING)),
+                Optional.of(row(BookingStatus.CONFIRMED)));
+        when(bookings.update(eq(ID), eq(BookingStatus.PENDING), any(), eq(BookingStatus.CONFIRMED))).thenReturn(true);
+
+        mvc.perform(post("/api/staff/bookings/" + ID + ":confirm").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Window table for you.\"}"))
+                .andExpect(status().isOk());
+
+        verify(outbox).add(eq(ID), eq("CONFIRMED"), eq("sam@example.com"),
+                eq("Your table is booked: Saturday 5 December, 7pm"),
+                org.mockito.ArgumentMatchers.contains("Window table for you."));
+    }
+
+    @Test
+    void refusesAnOverlongNote() throws Exception {
+        mvc.perform(post("/api/staff/bookings/" + ID + ":decline").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"" + "x".repeat(501) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.message").exists());
+        verify(bookings, never()).update(any(), any(), any(), any());
+    }
+
+    @Test
+    void aLostRaceQueuesNoEmail() throws Exception {
+        when(bookings.find(ID)).thenReturn(Optional.of(row(BookingStatus.PENDING)));
+        when(bookings.update(any(), any(), any(), any())).thenReturn(false);
+
+        mvc.perform(post("/api/staff/bookings/" + ID + ":confirm")).andExpect(status().isConflict());
+        verify(outbox, never()).add(any(), any(), any(), any(), any());
+    }
+
+    @Test
     void repeatingAConfirmChangesNothing() throws Exception {
         when(bookings.find(ID)).thenReturn(Optional.of(row(BookingStatus.CONFIRMED)));
 
@@ -83,6 +119,7 @@ class StaffBookingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.booking.status", is("CONFIRMED")));
         verify(bookings, never()).update(any(), any(), any(), any());
+        verify(outbox, never()).add(any(), any(), any(), any(), any());
     }
 
     @Test

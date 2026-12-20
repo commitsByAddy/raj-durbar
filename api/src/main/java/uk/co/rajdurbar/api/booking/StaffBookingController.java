@@ -50,13 +50,21 @@ public class StaffBookingController {
         }
     }
 
+    /** Optional body of {@code :confirm} / {@code :decline}: a note for the guest's email. */
+    public record DecisionRequest(String message) {}
+
+    static final int MAX_MESSAGE = 500;
+
     private final StaffBookingRules rules;
     private final BookingRepository bookings;
+    private final BookingService service;
     private final Clock clock;
 
-    public StaffBookingController(StaffBookingRules rules, BookingRepository bookings, Clock clock) {
+    public StaffBookingController(StaffBookingRules rules, BookingRepository bookings, BookingService service,
+            Clock clock) {
         this.rules = rules;
         this.bookings = bookings;
+        this.service = service;
         this.clock = clock;
     }
 
@@ -99,7 +107,7 @@ public class StaffBookingController {
         if (!result.ok()) {
             return errors(result.errors());
         }
-        UUID id = bookings.insertStaff(result.valid());
+        UUID id = service.createStaff(result.valid());
         log.info("Staff booking {} added for {} {} ({} guests)", id, result.valid().date(), result.valid().time(),
                 result.valid().partySize());
         return ResponseEntity.created(URI.create(PATH + "/" + id))
@@ -107,22 +115,29 @@ public class StaffBookingController {
     }
 
     /**
-     * Accept a booking request. Its own action, not a PATCH, because it will
-     * email the guest (requirements.md 2.2). Only from PENDING. Repeating it on
-     * an already confirmed booking is a harmless 200, so the tablet can retry.
+     * Accept a booking request and email the guest (requirements.md 2.2), with
+     * an optional {@code {"message": "…"}} for the email. Its own action, not a
+     * PATCH, because of the email. Only from PENDING. Repeating it on an already
+     * confirmed booking is a harmless 200 that sends nothing, so the tablet can retry.
      */
     @PostMapping(PATH + "/{id}:confirm")
-    public ResponseEntity<?> confirm(@PathVariable String id) {
-        return decide(id, BookingStatus.CONFIRMED);
+    public ResponseEntity<?> confirm(@PathVariable String id,
+            @RequestBody(required = false) DecisionRequest body) {
+        return decide(id, BookingStatus.CONFIRMED, body);
     }
 
-    /** Turn a booking request down. Same rules as {@link #confirm}. */
+    /** Turn a booking request down and email the guest. Same rules as {@link #confirm}. */
     @PostMapping(PATH + "/{id}:decline")
-    public ResponseEntity<?> decline(@PathVariable String id) {
-        return decide(id, BookingStatus.DECLINED);
+    public ResponseEntity<?> decline(@PathVariable String id,
+            @RequestBody(required = false) DecisionRequest body) {
+        return decide(id, BookingStatus.DECLINED, body);
     }
 
-    private ResponseEntity<?> decide(String id, BookingStatus decision) {
+    private ResponseEntity<?> decide(String id, BookingStatus decision, DecisionRequest body) {
+        String message = body == null || body.message() == null ? null : body.message().strip();
+        if (message != null && message.length() > MAX_MESSAGE) {
+            return errors(Map.of("message", "Please keep the message under " + MAX_MESSAGE + " characters."));
+        }
         Lookup lookup = lookUp(id);
         if (lookup.failure() != null) {
             return lookup.failure();
@@ -136,7 +151,7 @@ public class StaffBookingController {
             return Problems.notAllowedNow("status", "Only a pending request can be " + label(decision)
                     + ". This one is " + label(current) + ".");
         }
-        if (!bookings.update(stored.id(), current, unchanged(stored), decision)) {
+        if (!service.decide(stored, current, decision, message)) {
             return changedElsewhere();
         }
         log.info("Booking {} {} -> {}", stored.id(), current, decision);
@@ -145,8 +160,9 @@ public class StaffBookingController {
 
     /**
      * Edit details and/or set the status to CANCELLED or NO_SHOW (or back to
-     * CONFIRMED from NO_SHOW, to undo a mis-tap). Confirming or declining a
-     * request uses {@code :confirm} / {@code :decline}. 200 with the booking;
+     * CONFIRMED from NO_SHOW, to undo a mis-tap). Changing the date, time or
+     * party size of a pending or confirmed booking emails the guest. Confirming
+     * or declining a request uses {@code :confirm} / {@code :decline}. 200 with the booking;
      * 400 field errors; 404 unknown; 409 when another device changed it first,
      * or it's anonymised.
      */
@@ -189,10 +205,10 @@ public class StaffBookingController {
             }
             valid = result.valid();
         } else {
-            valid = unchanged(stored);
+            valid = BookingService.asStored(stored);
         }
 
-        if (!bookings.update(stored.id(), current, valid, next)) {
+        if (!service.update(stored, current, valid, next)) {
             return changedElsewhere();
         }
         if (next != current) {
@@ -216,15 +232,6 @@ public class StaffBookingController {
                     Problems.detailsRemoved("This booking is over a year old and its details have been removed."));
         }
         return new Lookup(found.get(), null);
-    }
-
-    /**
-     * The details exactly as stored, for a status-only change: kept even if
-     * today's rules (say, new opening hours) would no longer accept them.
-     */
-    private static StaffBookingRules.Valid unchanged(BookingRepository.Row s) {
-        return new StaffBookingRules.Valid(s.bookingDate(), s.bookingTime(), s.partySize(), s.guestName(),
-                s.guestEmail(), s.guestPhone(), s.notes(), s.tableLabel());
     }
 
     private static ResponseEntity<?> changedElsewhere() {

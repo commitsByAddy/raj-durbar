@@ -39,6 +39,8 @@ import org.testcontainers.DockerClientFactory;
 import uk.co.rajdurbar.api.booking.BookingRepository;
 import uk.co.rajdurbar.api.booking.BookingStatus;
 import uk.co.rajdurbar.api.booking.StaffBookingRules;
+import uk.co.rajdurbar.api.email.EmailSender;
+import uk.co.rajdurbar.api.email.OutboxSender;
 
 /**
  * Whole app against a real PostgreSQL 17 (Testcontainers): migrations, seed
@@ -48,11 +50,13 @@ import uk.co.rajdurbar.api.booking.StaffBookingRules;
 @SpringBootTest(properties = {
         "app.origin-verify-secret=test-secret",
         "app.booking-rate-limit.max-requests=5",
+        // Tests send queued emails themselves (outboxSender.sendDue()), so the timer stays out of the way.
+        "app.email.poll-interval=1h",
         // "correct horse battery staple"
         "app.staff.password-hash=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU",
 })
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, ApiIntegrationTest.FixedClock.class})
+@Import({TestcontainersConfiguration.class, ApiIntegrationTest.FixedClock.class, ApiIntegrationTest.RecordedEmails.class})
 @EnabledIf("dockerAvailable")
 class ApiIntegrationTest {
 
@@ -71,6 +75,25 @@ class ApiIntegrationTest {
         }
     }
 
+    /** Stands in for SES: records what was sent, and refuses addresses starting "bounce". */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class RecordedEmails {
+        record Sent(String to, String subject, String body) {}
+
+        static final java.util.List<Sent> SENT = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Bean
+        @Primary
+        EmailSender recordingEmailSender() {
+            return (to, subject, body) -> {
+                if (to.startsWith("bounce")) {
+                    throw new IllegalStateException("SES said no to " + to);
+                }
+                SENT.add(new Sent(to, subject, body));
+            };
+        }
+    }
+
     private static final AtomicInteger NEXT_IP = new AtomicInteger(1);
 
     @Autowired
@@ -81,6 +104,9 @@ class ApiIntegrationTest {
 
     @Autowired
     BookingRepository bookings;
+
+    @Autowired
+    OutboxSender outboxSender;
 
     /** Through "CloudFront": secret header, and a visitor IP unique to the call site unless given. */
     private static MockHttpServletRequestBuilder viaCloudFront(MockHttpServletRequestBuilder req, String visitorIp) {
@@ -454,5 +480,92 @@ class ApiIntegrationTest {
         staff(get("/api/staff/bookings").param("date", "tomorrow"), token, null)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.date").exists());
+    }
+
+    // ---- Guest emails ----
+
+    private java.util.List<String> queued(String bookingId) {
+        return jdbc.sql("select kind from email_outbox where booking_id = ?::uuid order by created_at")
+                .param(bookingId).query(String.class).list();
+    }
+
+    private static java.util.List<String> sentAbout(String date) {
+        return RecordedEmails.SENT.stream().filter(e -> e.subject().contains(date) || e.body().contains(date))
+                .map(RecordedEmails.Sent::subject).toList();
+    }
+
+    @Test
+    void emailsTheGuestAtEachStep() throws Exception {
+        String token = signIn();
+        String id = onlineBooking("2026-12-14");
+        assertThat(queued(id)).containsExactly("REQUEST_RECEIVED");
+
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, "{\"message\":\"Window table for you.\"}")
+                .andExpect(status().isOk());
+        // A retry from the tablet doesn't email twice.
+        staff(post("/api/staff/bookings/" + id + ":confirm"), token, null).andExpect(status().isOk());
+        // Notes and table don't concern the guest; a new party size does.
+        staff(patch("/api/staff/bookings/" + id), token, "{\"table\":\"4\"}").andExpect(status().isOk());
+        staff(patch("/api/staff/bookings/" + id), token, "{\"partySize\":5}").andExpect(status().isOk());
+        assertThat(queued(id)).containsExactly("REQUEST_RECEIVED", "CONFIRMED", "CHANGED");
+
+        outboxSender.sendDue();
+
+        assertThat(queued(id)).isEmpty();  // sent emails aren't kept
+        assertThat(sentAbout("Monday 14 December")).containsExactly(
+                "We've got your booking request",
+                "Your table is booked: Monday 14 December, 7pm",
+                "Your booking has changed: Monday 14 December, 7pm");
+        assertThat(RecordedEmails.SENT).anyMatch(e -> e.to().equals("sam@example.com")
+                && e.subject().equals("Your table is booked: Monday 14 December, 7pm")
+                && e.body().contains("A table for 3") && e.body().contains("Window table for you."));
+    }
+
+    @Test
+    void emailsADeclineAndNothingForCancellations() throws Exception {
+        String token = signIn();
+        String declined = onlineBooking("2026-12-15");
+        staff(post("/api/staff/bookings/" + declined + ":decline"), token, null).andExpect(status().isOk());
+        assertThat(queued(declined)).containsExactly("REQUEST_RECEIVED", "DECLINED");
+
+        String cancelled = onlineBooking("2026-12-16");
+        staff(post("/api/staff/bookings/" + cancelled + ":confirm"), token, null).andExpect(status().isOk());
+        staff(patch("/api/staff/bookings/" + cancelled), token, "{\"status\":\"CANCELLED\"}")
+                .andExpect(status().isOk());
+        assertThat(queued(cancelled)).containsExactly("REQUEST_RECEIVED", "CONFIRMED");
+    }
+
+    @Test
+    void phoneBookingsWithoutEmailQueueNothing() throws Exception {
+        String token = signIn();
+        String json = staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-17","time":"19:00","partySize":2,"name":"Walk-in","phone":"01932 000000"}""")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = json.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        staff(patch("/api/staff/bookings/" + id), token, "{\"time\":\"20:00\"}").andExpect(status().isOk());
+        assertThat(queued(id)).isEmpty();
+    }
+
+    @Test
+    void retriesAnEmailThatFailedLater() throws Exception {
+        String body = VALID.replace("2026-12-05", "2026-12-18").replace("sam@example.com", "bounce@example.com");
+        String json = mvc.perform(viaCloudFront(post("/api/bookings"), freshIp())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = json.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        outboxSender.sendDue();
+        outboxSender.sendDue();  // not due again yet, so not tried a second time
+
+        var row = jdbc.sql("""
+                select attempts, last_error, send_after > now() as later, failed_at is null as retrying
+                  from email_outbox where booking_id = ?::uuid""")
+                .param(id).query().singleRow();
+        assertThat(row).containsEntry("attempts", 1)
+                .containsEntry("last_error", "IllegalStateException")
+                .containsEntry("later", true)
+                .containsEntry("retrying", true);
     }
 }
