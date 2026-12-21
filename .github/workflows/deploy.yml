@@ -30,10 +30,32 @@ env:
   SHA: ${{ github.event.workflow_run.head_sha }}
 
 jobs:
+  # Only a green CI run from a push to main, and only for the commit that is
+  # still the tip of main: re-running an old CI or Deploy run must not roll
+  # staging back to an older commit.
+  latest:
+    name: Is this still the latest commit on main?
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" = "$SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped: $SHA is no longer the tip of main ($head is). Its own Deploy run ships it." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   api:
     name: API to staging
-    # Only a green CI run from a push to main (not a PR run that touched main).
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    needs: latest
+    if: needs.latest.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
@@ -53,11 +75,15 @@ jobs:
       - name: Is staging applied?
         id: staging
         run: |
-          if aws ecr describe-repositories --repository-names "${NAME}-api" >/dev/null 2>&1; then
+          if aws ecr describe-repositories --repository-names "${NAME}-api" >/dev/null 2> ecr.err; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
+          elif grep -q RepositoryNotFoundException ecr.err; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Staging isn't applied yet (no ECR repository ${NAME}-api): nothing deployed." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            # Access denied, wrong region, throttling...: fail, don't report "not applied".
+            cat ecr.err
+            exit 1
           fi
 
       - id: ecr
@@ -69,7 +95,7 @@ jobs:
         if: steps.staging.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ steps.ecr.outputs.registry }}/rajdurbar-staging-api
+          REPO: ${{ steps.ecr.outputs.registry }}/${{ env.NAME }}-api
         run: |
           set -euo pipefail
           image="$REPO:$SHA"
@@ -106,7 +132,12 @@ jobs:
 
           # An update replaces the whole container config, so send back the
           # current one (env vars, secrets, logs) with only the image changed.
-          jq --arg image "$IMAGE" '.service.activeConfigurations[0].primaryContainer | .image = $image' service.json > container.json
+          # Fail rather than send an image-only container (which would drop
+          # them) if the describe output has no current container config.
+          jq -e --arg image "$IMAGE" '.service.activeConfigurations[0].primaryContainer
+            | if type == "object" and has("image") then .image = $image
+              else error("no primaryContainer in describe-express-gateway-service output") end' \
+            service.json > container.json
           if [ "$(jq -r .image container.json)" = "$(jq -r '.service.activeConfigurations[0].primaryContainer.image' service.json)" ]; then
             echo "Service already runs $IMAGE"
             exit 0
@@ -117,7 +148,17 @@ jobs:
           # Stable means new tasks passed the load balancer's readiness check
           # and old ones drained. The circuit breaker can also "stabilise" by
           # rolling back, so check what is actually running afterwards.
-          aws ecs wait services-stable --cluster "$NAME" --services "$service_arn"
+          # One waiter run gives up after 10 minutes (40 x 15s); a rollout with
+          # Flyway, readiness checks and ALB draining can take longer.
+          for attempt in 1 2; do
+            if aws ecs wait services-stable --cluster "$NAME" --services "$service_arn"; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then
+              echo "Service not stable after 20 minutes." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          done
           running=$(aws ecs describe-task-definition \
             --task-definition "$(aws ecs describe-services --cluster "$NAME" --services "$service_arn" --query 'services[0].taskDefinition' --output text)" \
             --query 'taskDefinition.containerDefinitions[0].image' --output text)
@@ -129,8 +170,8 @@ jobs:
 
   web:
     name: Website to staging
-    needs: api # the site may call new API endpoints, so the API goes first
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    needs: [latest, api] # the site may call new API endpoints, so the API goes first
+    if: needs.latest.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging

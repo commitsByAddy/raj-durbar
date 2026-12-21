@@ -48,7 +48,7 @@ jobs:
         with:
           name: web-dist
           path: web/dist
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: error
 
   api:
@@ -186,7 +186,7 @@ jobs:
         with:
           name: api-image
           path: api-image.tar.gz
-          retention-days: 14
+          retention-days: 3
           compression-level: 0
           if-no-files-found: error
 
