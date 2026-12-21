@@ -84,14 +84,28 @@ jobs:
       - name: Build
         run: docker build --platform linux/arm64 -t api:ci api
 
-      - name: RDS CA bundle is in place for the app user
-        run: docker run --rm --entrypoint sh api:ci -c 'id -un && grep -c "BEGIN CERTIFICATE" /home/app/.postgresql/root.crt'
+      - name: RDS CA bundle is in place and the app user can't replace it
+        run: |
+          docker run --rm --entrypoint sh api:ci -c '
+            set -e
+            test "$(id -un)" = app
+            grep -c "BEGIN CERTIFICATE" /home/app/.postgresql/root.crt
+            test "$(stat -c %U /home/app /home/app/.postgresql /home/app/.postgresql/root.crt | sort -u)" = root
+            ! test -w /home/app/.postgresql/root.crt
+            ! test -w /home/app/.postgresql
+            ! test -w /home/app
+            echo "root.crt is root-owned and read-only to app"'
 
+      # As in AWS: the app runs as app_user and Flyway as migrator (created by
+      # api/db/bootstrap-roles.sql), connecting through the AWS JDBC wrapper.
+      # Differences: no IAM plugin (needs real RDS) and no TLS, so the roles
+      # log in with trust auth instead of IAM tokens.
       - name: Start Postgres and the API
         run: |
           docker network create smoke
           docker run -d --name db --network smoke \
             -e POSTGRES_DB=rajdurbar -e POSTGRES_USER=rajdurbar -e POSTGRES_PASSWORD=smoke \
+            -e POSTGRES_HOST_AUTH_METHOD=trust \
             postgres:17-alpine
           # Over TCP: during initdb the entrypoint's temporary server listens only on
           # the Unix socket, so a socket check can pass before the real server is up.
@@ -100,10 +114,14 @@ jobs:
             if [ "$i" = 60 ]; then echo "Postgres not ready after 1 minute"; exit 1; fi
             sleep 1
           done
+          # rds_iam exists only on RDS; stand it in so the script runs unchanged.
+          docker exec db psql -v ON_ERROR_STOP=1 -U rajdurbar -d rajdurbar -c 'create role rds_iam'
+          docker exec -i db psql -v ON_ERROR_STOP=1 -U rajdurbar -d rajdurbar < api/db/bootstrap-roles.sql
           # Test-only staff hash ("correct horse battery staple"), as in ApiIntegrationTest.
           docker run -d --name api --network smoke -p 8080:8080 \
-            -e DB_URL=jdbc:postgresql://db:5432/rajdurbar \
-            -e DB_PASSWORD=smoke \
+            -e 'DB_URL=jdbc:aws-wrapper:postgresql://db:5432/rajdurbar?wrapperPlugins=' \
+            -e DB_USER=app_user \
+            -e FLYWAY_USER=migrator \
             -e ORIGIN_VERIFY_SECRET=smoke-test-secret \
             -e 'STAFF_PASSWORD_HASH=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU' \
             api:ci
@@ -119,6 +137,21 @@ jobs:
           done
           echo "API not ready after 2 minutes"
           exit 1
+
+      # app_user can read the tables migrator created (default privileges) and
+      # the request passes the CloudFront header check.
+      - name: Public menu reads through app_user
+        run: curl -fsS -o /dev/null -w '%{http_code}\n' -H 'X-Origin-Verify: smoke-test-secret' http://localhost:8080/api/public/menu
+
+      # (The wrapper itself is proven by startup: only it accepts jdbc:aws-wrapper: URLs.)
+      - name: Connections use the production roles
+        run: |
+          docker exec db psql -U rajdurbar -d rajdurbar -tAc \
+            "select usename, count(*) from pg_stat_activity where datname = 'rajdurbar' and usename in ('app_user','migrator') group by usename" | tee users.txt
+          grep -q '^app_user|' users.txt
+          owner=$(docker exec db psql -U rajdurbar -d rajdurbar -tAc "select tableowner from pg_tables where tablename = 'flyway_schema_history'")
+          echo "flyway_schema_history owner: $owner"
+          test "$owner" = migrator
 
       - name: API logs
         if: always()

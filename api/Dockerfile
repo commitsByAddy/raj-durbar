@@ -21,12 +21,15 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon -q \
 
 FROM eclipse-temurin:25-jre-alpine
 
-# RDS CA bundle for sslmode=verify-full (DB_URL from infra/modules/api).
-# pgjdbc reads ~/.postgresql/root.crt by default.
-ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /home/app/.postgresql/root.crt
+# The app user's home is root-owned and read-only to it: the app needs no
+# writable home (temp files go to /tmp), and it must not be able to replace its
+# own database trust anchor below.
+RUN addgroup -S app && adduser -S -G app -H -h /home/app app
 
-RUN addgroup -S app && adduser -S -G app -h /home/app app \
- && chown -R app:app /home/app
+# RDS CA bundle for sslmode=verify-full (DB_URL from infra/modules/api).
+# pgjdbc reads ~/.postgresql/root.crt by default. ADD creates the directories
+# as root.
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /home/app/.postgresql/root.crt
 
 WORKDIR /app
 # One layer per change rate: libraries rarely change, application code every build.
@@ -38,6 +41,8 @@ COPY --from=build /src/extracted/application/ ./
 USER app
 EXPOSE 8080
 
-# Fargate: size the heap from the task's memory, leaving room for the rest of the JVM.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# Fargate: size the heap from the task's memory, leaving room for the rest of
+# the JVM, and exit on OOM so ECS replaces the task. Set here rather than in
+# JAVA_TOOL_OPTIONS so only the app gets them (not jcmd/jstack via docker exec)
+# and no "Picked up ..." line is logged on every start.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
