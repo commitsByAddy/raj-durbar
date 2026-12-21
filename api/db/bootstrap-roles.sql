@@ -16,5 +16,9 @@ grant rds_iam to app_user;
 grant usage on schema public to app_user;
 
 -- Tables Flyway creates later are readable and writable by app_user.
+-- The RDS master user isn't a superuser: since PostgreSQL 16 it gets only
+-- ADMIN on roles it creates, and changing migrator's default privileges needs
+-- membership. Grant it to ourselves first (CI runs this as a non-superuser too).
+grant migrator to current_user;
 alter default privileges for role migrator in schema public
     grant select, insert, update, delete on tables to app_user;

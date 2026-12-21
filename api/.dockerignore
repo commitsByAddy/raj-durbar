@@ -1,3 +1,7 @@
+# Only what bootJar needs: tests and DB scripts would just invalidate the cache.
+src/test/
+db/
+gradlew.bat
 .gradle/
 build/
 bin/
