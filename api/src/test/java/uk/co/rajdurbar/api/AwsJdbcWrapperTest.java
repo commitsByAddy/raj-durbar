@@ -43,9 +43,10 @@ class AwsJdbcWrapperTest {
 
     @DynamicPropertySource
     static void wrapperUrl(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> postgres.getJdbcUrl()
-                .replace("jdbc:postgresql:", "jdbc:aws-wrapper:postgresql:")
-                + (postgres.getJdbcUrl().contains("?") ? "&" : "?") + "wrapperPlugins=");
+        registry.add("spring.datasource.url", () -> {
+            String url = postgres.getJdbcUrl().replace("jdbc:postgresql:", "jdbc:aws-wrapper:postgresql:");
+            return url + (url.contains("?") ? "&" : "?") + "wrapperPlugins=";
+        });
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         // As in AWS, Flyway gets its own user, so it builds its own connection from the URL.
