@@ -147,7 +147,8 @@ jobs:
       # app_user can read the tables migrator created (default privileges) and
       # the request passes the CloudFront header check.
       - name: Public menu reads through app_user
-        run: curl -fsS -o /dev/null -w '%{http_code}\n' -H 'X-Origin-Verify: smoke-test-secret' http://localhost:8080/api/public/menu
+        run: |
+          curl -fsS -o /dev/null -w '%{http_code}\n' -H 'X-Origin-Verify: smoke-test-secret' http://localhost:8080/api/public/menu
 
       # (The wrapper itself is proven by startup: only it accepts jdbc:aws-wrapper: URLs.)
       - name: Connections use the production roles
