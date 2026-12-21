@@ -2,7 +2,10 @@ spring:
   application:
     name: api
   # Connection details come from the environment (DB_URL, DB_USER, …). In AWS
-  # the URL uses the AWS JDBC wrapper with IAM auth (added with modules/api).
+  # (infra/modules/api) DB_URL is jdbc:aws-wrapper:postgresql://...?wrapperPlugins=iam
+  # and there is no password: the wrapper's IAM plugin signs short-lived tokens
+  # (cached and reused for up to 15 minutes) when it opens connections, for both
+  # app_user and Flyway's migrator.
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rajdurbar}
     username: ${DB_USER:rajdurbar}

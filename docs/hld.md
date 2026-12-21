@@ -150,7 +150,7 @@ sequenceDiagram
   **no app password to store, leak or rotate**. It also avoids a known pitfall: RDS rotates the
   managed master password automatically, and a password injected only at container start would
   stop working after a rotation.
-- JDBC URL: `jdbc:aws-wrapper:postgresql://<db-endpoint>:5432/rajdurbar?sslmode=verify-full`,
+- JDBC URL: `jdbc:aws-wrapper:postgresql://<db-endpoint>:5432/rajdurbar?wrapperPlugins=iam&sslmode=verify-full`,
   with the RDS CA bundle included in the image.
 - HikariCP pool, at most about 10 connections. `db.t4g.micro` handles that comfortably.
 - **Flyway** runs migrations at startup, using a separate `migrator` role with schema-change
