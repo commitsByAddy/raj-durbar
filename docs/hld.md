@@ -186,6 +186,17 @@ erDiagram
     timestamptz created_at
     timestamptz anonymised_at
   }
+  BOOKING ||--o{ EMAIL_OUTBOX : "emails about"
+  EMAIL_OUTBOX {
+    uuid id PK
+    uuid booking_id FK
+    text kind "REQUEST_RECEIVED|CONFIRMED|DECLINED|CHANGED"
+    text to_address "deleted once sent"
+    text subject
+    text body
+    timestamptz send_after "retry backoff"
+    int attempts "gives up after 8"
+  }
   MENU_SECTION ||--o{ MENU_ITEM : contains
   MENU_SECTION {
     uuid id PK
@@ -224,6 +235,10 @@ erDiagram
   only one task runs it) blanks the guest fields on bookings more than 12 months old and sets
   `anonymised_at`. Each run is logged with a count.
 - Guest data is never written to logs (log messages use the booking ID only).
+- **Email outbox:** each guest email is written to `email_outbox` in the same transaction as the
+  booking change, and a scheduled task sends it through SES every 30 seconds, retrying with backoff
+  (2, 4, 8 … minutes, up to 8 attempts). Sent rows are deleted; rows that gave up are deleted after
+  30 days. Two API tasks never send the same email (`for update skip locked` plus a 2-minute lease).
 
 ## 4. Request flows
 
@@ -239,17 +254,19 @@ sequenceDiagram
   G->>CF: POST /api/bookings
   CF->>API: + X-Origin-Verify header
   API->>API: validate (≥1h notice, open hours, 30-min slot, 1–8 guests, honeypot, rate limit)
-  API->>DB: INSERT booking (PENDING)
-  API->>SES: "Request received" email
+  API->>DB: INSERT booking (PENDING) + "request received" email in email_outbox
   API-->>G: 201 Created
+  API->>SES: outbox task sends the email (within ~30s, retried if SES fails)
   Note over API,DB: Staff screen polls /api/staff/bookings every ~30s
 ```
 
 **Staff confirm:** staff sign in (shared password, Argon2 hash, rate-limited, HttpOnly + Secure +
 SameSite=Strict session cookie, 12-hour idle timeout). Confirming or declining runs
-`POST /api/staff/bookings/{id}:confirm` or `:decline`, which updates the row and sends the guest an
-email through SES. Edits, cancellations and no-shows use `PATCH /api/staff/bookings/{id}` and send
-no email.
+`POST /api/staff/bookings/{id}:confirm` or `:decline` (optionally with a note for the guest), which
+updates the row and queues the guest's email in the outbox. Edits, cancellations and no-shows use
+`PATCH /api/staff/bookings/{id}`; changing the date, time or party size of a pending or confirmed
+booking emails the guest the new details (requirements 2.3). Cancellations, no-shows and changes to
+notes or table send nothing.
 
 Because the site and the API share one domain through CloudFront, the browser doesn't need any
 cross-origin (CORS) setup and the session cookie is first-party. The API rejects requests

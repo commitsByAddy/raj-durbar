@@ -19,9 +19,9 @@ public class BookingController {
     private static final Logger log = LoggerFactory.getLogger(BookingController.class);
 
     private final BookingRules rules;
-    private final BookingRepository bookings;
+    private final BookingService bookings;
 
-    public BookingController(BookingRules rules, BookingRepository bookings) {
+    public BookingController(BookingRules rules, BookingService bookings) {
         this.rules = rules;
         this.bookings = bookings;
     }
@@ -42,7 +42,7 @@ public class BookingController {
         if (!result.ok()) {
             return Problems.fields(result.errors());
         }
-        UUID id = bookings.insertPending(result.valid());
+        UUID id = bookings.createOnline(result.valid());
         log.info("Booking {} received for {} {} ({} guests)", id, result.valid().date(), result.valid().time(),
                 result.valid().partySize());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id, "status", "PENDING"));

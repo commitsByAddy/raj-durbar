@@ -51,3 +51,10 @@ app:
   booking-rate-limit:
     max-requests: 5
     window: 10m
+  email:
+    # Guest emails go through SES from info@ (hld.md 2). Locally, EMAIL_SENDER=log
+    # (with the 'local' profile) logs them instead.
+    sender: ${EMAIL_SENDER:ses}
+    from: "Raj Durbar <info@rajdurbar.co.uk>"
+    region: eu-west-2
+    poll-interval: 30s

@@ -27,6 +27,9 @@ dependencies {
 	// Argon2id for the staff password; Spring's encoder uses Bouncy Castle's implementation.
 	implementation("org.springframework.security:spring-security-crypto")
 	implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+	// Guest booking emails through SES (hld.md 2); credentials come from the ECS task role.
+	implementation(platform("software.amazon.awssdk:bom:2.46.7"))
+	implementation("software.amazon.awssdk:sesv2")
 	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -43,6 +46,8 @@ tasks.withType<Test> {
 	testLogging {
 		// Show each test in CI logs, so skipped integration tests are visible.
 		events("passed", "skipped", "failed")
+		// Full assertion messages in CI logs, so a failure can be fixed without a rerun.
+		exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 	}
 }
 
