@@ -98,8 +98,10 @@ data "aws_iam_policy_document" "ecs_tasks_assume" {
 # Execution role: used by ECS itself to pull the image, write logs and read the
 # secrets into the container's environment.
 resource "aws_iam_role" "execution" {
-  name               = "${var.name}-api-execution"
-  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+  name                 = "${var.name}-api-execution"
+  path                 = var.iam_role_path
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.ecs_tasks_assume.json
 }
 
 resource "aws_iam_role_policy_attachment" "execution" {
@@ -127,8 +129,10 @@ resource "aws_iam_role_policy" "execution_secrets" {
 # Task role: what the running API may do. IAM DB auth for app_user and
 # migrator, and sending email from the SES domain identity as info@ only.
 resource "aws_iam_role" "task" {
-  name               = "${var.name}-api-task"
-  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+  name                 = "${var.name}-api-task"
+  path                 = var.iam_role_path
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.ecs_tasks_assume.json
 }
 
 data "aws_iam_policy_document" "task" {
@@ -176,8 +180,10 @@ data "aws_iam_policy_document" "ecs_assume" {
 }
 
 resource "aws_iam_role" "infrastructure" {
-  name               = "${var.name}-api-infrastructure"
-  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+  name                 = "${var.name}-api-infrastructure"
+  path                 = var.iam_role_path
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.ecs_assume.json
 }
 
 resource "aws_iam_role_policy_attachment" "infrastructure" {
@@ -295,8 +301,10 @@ resource "aws_ecs_express_gateway_service" "api" {
 # Its own execution role: only this task may read the RDS master secret, never
 # the long-running API.
 resource "aws_iam_role" "db_bootstrap_execution" {
-  name               = "${var.name}-db-bootstrap-execution"
-  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
+  name                 = "${var.name}-db-bootstrap-execution"
+  path                 = var.iam_role_path
+  permissions_boundary = var.permissions_boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.ecs_tasks_assume.json
 }
 
 resource "aws_iam_role_policy_attachment" "db_bootstrap_execution" {

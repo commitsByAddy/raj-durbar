@@ -9,6 +9,19 @@ variable "image" {
   default     = ""
 }
 
+# --- IAM guardrails (infra/bootstrap/github_oidc.tf) ---
+
+variable "iam_role_path" {
+  description = "Workload roles live under this path: the deploy role may only create, and pass, roles there."
+  type        = string
+  default     = "/rajdurbar/"
+}
+
+variable "permissions_boundary_arn" {
+  description = "Workload permissions boundary from infra/bootstrap (workload_boundary_arn output). The deploy role can only create roles that carry it."
+  type        = string
+}
+
 # --- Network ---
 
 variable "vpc_cidr_block" {
