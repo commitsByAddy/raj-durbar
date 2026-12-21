@@ -71,6 +71,59 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Builds the production image natively on ARM64 (the Fargate tasks run on
+  # Graviton) and checks it starts: Flyway migrates a real Postgres and the
+  # readiness probe the load balancer uses answers 200. Nothing is pushed.
+  api-image:
+    name: API image (arm64) build + smoke test
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: docker build --platform linux/arm64 -t api:ci api
+
+      - name: RDS CA bundle is in place for the app user
+        run: docker run --rm --entrypoint sh api:ci -c 'id -un && grep -c "BEGIN CERTIFICATE" /home/app/.postgresql/root.crt'
+
+      - name: Start Postgres and the API
+        run: |
+          docker network create smoke
+          docker run -d --name db --network smoke \
+            -e POSTGRES_DB=rajdurbar -e POSTGRES_USER=rajdurbar -e POSTGRES_PASSWORD=smoke \
+            postgres:17-alpine
+          # Over TCP: during initdb the entrypoint's temporary server listens only on
+          # the Unix socket, so a socket check can pass before the real server is up.
+          for i in $(seq 1 60); do
+            if docker exec db pg_isready -h 127.0.0.1 -U rajdurbar -d rajdurbar; then break; fi
+            if [ "$i" = 60 ]; then echo "Postgres not ready after 1 minute"; exit 1; fi
+            sleep 1
+          done
+          # Test-only staff hash ("correct horse battery staple"), as in ApiIntegrationTest.
+          docker run -d --name api --network smoke -p 8080:8080 \
+            -e DB_URL=jdbc:postgresql://db:5432/rajdurbar \
+            -e DB_PASSWORD=smoke \
+            -e ORIGIN_VERIFY_SECRET=smoke-test-secret \
+            -e 'STAFF_PASSWORD_HASH=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU' \
+            api:ci
+
+      - name: Readiness answers 200
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/actuator/health/readiness; then echo; exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' api)" != true ]; then
+              echo "API container exited"; exit 1
+            fi
+            sleep 2
+          done
+          echo "API not ready after 2 minutes"
+          exit 1
+
+      - name: API logs
+        if: always()
+        run: docker logs api 2>&1 | tail -80
+
   terraform-check:
     name: Terraform fmt + validate
     runs-on: ubuntu-latest
