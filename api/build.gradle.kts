@@ -31,6 +31,11 @@ dependencies {
 	implementation(platform("software.amazon.awssdk:bom:2.46.7"))
 	implementation("software.amazon.awssdk:sesv2")
 	runtimeOnly("org.postgresql:postgresql")
+	// In AWS the API logs in to RDS with IAM tokens, not a password (hld.md 3.2):
+	// DB_URL=jdbc:aws-wrapper:postgresql://...?wrapperPlugins=iam. The IAM plugin
+	// needs the SDK's RDS module to sign tokens with the ECS task role.
+	runtimeOnly("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.8.0")
+	runtimeOnly("software.amazon.awssdk:rds")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-jdbc-test")
