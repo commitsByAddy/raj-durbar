@@ -14,3 +14,12 @@ output "master_secret_arn" {
   description = "Secrets Manager secret holding the master credentials."
   value       = aws_db_instance.this.master_user_secret[0].secret_arn
 }
+
+output "master_username" {
+  value = aws_db_instance.this.username
+}
+
+output "resource_id" {
+  description = "DbiResourceId, used in rds-db:connect ARNs for IAM database auth."
+  value       = aws_db_instance.this.resource_id
+}

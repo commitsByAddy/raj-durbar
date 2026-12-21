@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
   # Values for bucket come from backend.hcl (terraform init -backend-config=backend.hcl).
@@ -40,6 +44,12 @@ locals {
   # (runbook step 8). Kept in the file, not passed with -var, so later applies
   # don't undo it.
   use_custom_domain = false
+
+  # First API image to run: a git SHA already pushed to ECR. Empty = no ECS
+  # service yet (roles, secrets and logs are still created). Before setting it,
+  # fill the staff password secret and run db_bootstrap_command once.
+  # Later deploys come from deploy.yml and don't change this.
+  api_image_tag = ""
 }
 
 data "aws_caller_identity" "current" {}
@@ -86,11 +96,34 @@ module "ecr" {
   name   = "${local.name}-api"
 }
 
+module "api" {
+  source = "../../modules/api"
+  name   = local.name
+  image  = local.api_image_tag == "" ? "" : "${module.ecr.repository_url}:${local.api_image_tag}"
+
+  vpc_cidr_block        = module.network.vpc_cidr_block
+  subnet_ids            = module.network.public_subnet_ids
+  app_security_group_id = module.network.app_security_group_id
+
+  db_endpoint          = module.database.endpoint
+  db_port              = module.database.port
+  db_name              = module.database.db_name
+  db_resource_id       = module.database.resource_id
+  db_master_username   = module.database.master_username
+  db_master_secret_arn = module.database.master_secret_arn
+  db_bootstrap_sql     = file("${path.module}/../../../api/db/bootstrap-roles.sql")
+
+  email_domain       = local.domain
+  email_from_address = "info@${local.domain}"
+}
+
 module "web" {
   source = "../../modules/web"
   name   = local.name
-  # api_origin_domain and origin_verify_secret are wired in once the API module
-  # (ECS Express Mode) is added alongside the backend code.
+
+  # /api/* goes to the API once its service exists; until then the site is static only.
+  api_origin_domain    = module.api.origin_domain
+  origin_verify_secret = module.api.origin_verify_secret
 
   aliases             = local.use_custom_domain ? [local.hostname] : []
   acm_certificate_arn = local.use_custom_domain ? data.terraform_remote_state.shared[0].outputs.certificate_arn : ""
@@ -128,6 +161,22 @@ output "ecr_repository_url" {
 
 output "db_endpoint" {
   value = module.database.endpoint
+}
+
+output "api_cluster_name" {
+  value = module.api.cluster_name
+}
+
+output "api_log_group" {
+  value = module.api.log_group
+}
+
+output "staff_password_secret_arn" {
+  value = module.api.staff_password_secret_arn
+}
+
+output "db_bootstrap_command" {
+  value = module.api.db_bootstrap_command
 }
 
 output "db_master_secret_arn" {

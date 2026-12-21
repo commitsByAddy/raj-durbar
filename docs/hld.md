@@ -46,12 +46,12 @@ the Postgres database. The database sits in private subnets with no internet acc
 | TLS | ACM (us-east-1) | *new*, in `modules/dns` or `web` | Certificate for apex + `www` (+ `staging`) |
 | CDN / front door | CloudFront | `modules/web` ✅ | HTTPS, caching, security headers, `/api/*` routing |
 | Static website | S3 (private, OAC) | `modules/web` ✅ | Astro build output |
-| API | ECS Fargate (Express Mode) + ALB | *new* `modules/api` | Bookings, staff login, content admin |
+| API | ECS Fargate (Express Mode) + ALB | `modules/api` ✅ | Bookings, staff login, content admin |
 | Image registry | ECR | `modules/ecr` ✅ | API container images (immutable tags, scanned) |
 | Database | RDS PostgreSQL 17, db.t4g.micro | `modules/database` ✅ | Bookings, menu, hours, offers |
 | Network | VPC, 2 public + 2 private subnets, no NAT | `modules/network` ✅ | Isolation |
 | Email | SES | *new* `modules/email` | Guest booking emails |
-| Secrets | Secrets Manager | DB module ✅ + API module | DB master password (RDS-managed), session/origin secrets |
+| Secrets | Secrets Manager | DB module ✅ + API module ✅ | DB master password (RDS-managed), session/origin secrets |
 | Logs / alerts | CloudWatch | *new*, in `modules/api` | API logs, alarms (5xx, DB CPU/storage) |
 
 ## 2. How the website is deployed
@@ -279,7 +279,7 @@ balancer directly.
 |---|---|
 | Edge | HTTPS only, HSTS, CSP, X-Frame-Options DENY, security headers (in `modules/web`) |
 | S3 | Private, readable only by this CloudFront distribution (OAC), TLS-only bucket policy |
-| API | Only reachable via CloudFront (secret header + ALB security group), input validation, rate limits |
+| API | Only reachable via CloudFront (secret `X-Origin-Verify` header; the Express Mode ALB is public but useless without it; tasks accept traffic only from inside the VPC), input validation, rate limits |
 | DB | Private subnets, SG only from the API, TLS enforced, encrypted, IAM auth, least-privilege user |
 | Secrets | Secrets Manager. RDS manages the master password; nothing is in git or Terraform state |
 | CI/CD | GitHub OIDC; deploy role only from `staging`/`production` environments on `main`; prod approval |
@@ -311,7 +311,7 @@ This is at the top of the £30–50 target, and staging roughly doubles it while
 1. ✅ `modules/dns` + `envs/shared`: Route 53 zone with **copies of all live Wix/M365 records**
    (website still on Wix), ACM certificate, SES identity. Then switch the GoDaddy nameservers, following
    [dns-migration.md](dns-migration.md).
-2. `modules/api`: ECS Express Mode service, ALB, task role (IAM DB auth, SES send), log group,
+2. ✅ `modules/api`: ECS Express Mode service, ALB, task role (IAM DB auth, SES send), log group,
    origin-verify secret. Then wire `api_origin_domain` into `modules/web`.
 3. `web/` (Astro) and `api/` (Spring Boot + Flyway) code, plus GitHub Actions workflows (`ci.yml`, `deploy.yml`).
 4. Stand up staging, test end to end, request SES production access.
