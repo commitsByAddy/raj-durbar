@@ -91,9 +91,9 @@ jobs:
             test "$(id -un)" = app
             grep -c "BEGIN CERTIFICATE" /home/app/.postgresql/root.crt
             test "$(stat -c %U /home/app /home/app/.postgresql /home/app/.postgresql/root.crt | sort -u)" = root
-            ! test -w /home/app/.postgresql/root.crt
-            ! test -w /home/app/.postgresql
-            ! test -w /home/app
+            test ! -w /home/app/.postgresql/root.crt
+            test ! -w /home/app/.postgresql
+            test ! -w /home/app
             echo "root.crt is root-owned and read-only to app"'
 
       # As in AWS: the app runs as app_user and Flyway as migrator (created by
@@ -114,9 +114,15 @@ jobs:
             if [ "$i" = 60 ]; then echo "Postgres not ready after 1 minute"; exit 1; fi
             sleep 1
           done
-          # rds_iam exists only on RDS; stand it in so the script runs unchanged.
-          docker exec db psql -v ON_ERROR_STOP=1 -U rajdurbar -d rajdurbar -c 'create role rds_iam'
-          docker exec -i db psql -v ON_ERROR_STOP=1 -U rajdurbar -d rajdurbar < api/db/bootstrap-roles.sql
+          # Run bootstrap-roles.sql the way RDS will: as a master user that is NOT
+          # a superuser (RDS gives it CREATEROLE, owns the database, and can grant
+          # rds_iam), so permission problems fail here and not on first deploy.
+          docker exec db psql -v ON_ERROR_STOP=1 -U rajdurbar -d rajdurbar -c "
+            create role rds_iam;
+            create role rds_master login createrole;
+            grant rds_iam to rds_master with admin option;
+            alter database rajdurbar owner to rds_master;"
+          docker exec -i db psql -v ON_ERROR_STOP=1 -U rds_master -d rajdurbar < api/db/bootstrap-roles.sql
           # Test-only staff hash ("correct horse battery staple"), as in ApiIntegrationTest.
           docker run -d --name api --network smoke -p 8080:8080 \
             -e 'DB_URL=jdbc:aws-wrapper:postgresql://db:5432/rajdurbar?wrapperPlugins=' \
@@ -147,8 +153,9 @@ jobs:
       - name: Connections use the production roles
         run: |
           docker exec db psql -U rajdurbar -d rajdurbar -tAc \
-            "select usename, count(*) from pg_stat_activity where datname = 'rajdurbar' and usename in ('app_user','migrator') group by usename" | tee users.txt
-          grep -q '^app_user|' users.txt
+            "select count(*) from pg_stat_activity where datname = 'rajdurbar' and usename = 'app_user'" | tee app_user.txt
+          test "$(cat app_user.txt)" -gt 0
+          # Flyway closes its connection after migrating, so migrator shows up as the table owner instead.
           owner=$(docker exec db psql -U rajdurbar -d rajdurbar -tAc "select tableowner from pg_tables where tablename = 'flyway_schema_history'")
           echo "flyway_schema_history owner: $owner"
           test "$owner" = migrator
