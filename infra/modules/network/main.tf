@@ -86,8 +86,8 @@ resource "aws_vpc_endpoint" "s3" {
 
 # --- Security groups -------------------------------------------------------
 
-# App containers. Ingress rules (from the load balancer) are added by the API
-# module once it exists; until then nothing can reach them.
+# App containers. Ingress from the load balancer is added by modules/api;
+# without it nothing can reach them.
 resource "aws_security_group" "app" {
   name        = "${var.name}-app"
   description = "API containers"
