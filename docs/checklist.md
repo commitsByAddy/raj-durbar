@@ -163,7 +163,7 @@ Order follows [HLD §7](hld.md#7-build-order). One PR per item.
 
 **CI/CD (GitHub Actions)**
 - [ ] `ci.yml`: build and test web + api, `terraform plan` on pull requests
-- [ ] `deploy.yml`: merge → staging (terraform, image to ECR, ECS deploy, S3 sync, invalidate, smoke test)
+- [ ] `deploy.yml`: CI green on main → staging (tested image to ECR, ECS rollout + rollback check, S3 sync, invalidate). Terraform stays a manual, reviewed apply
 - [ ] Production job behind the `production` environment approval, deploying the same image SHA
 
 ⏸

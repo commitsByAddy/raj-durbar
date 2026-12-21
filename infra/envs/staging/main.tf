@@ -48,7 +48,8 @@ locals {
   # First API image to run: a git SHA already pushed to ECR. Empty = no ECS
   # service yet (roles, secrets and logs are still created). Before setting it,
   # fill the staff password secret and run db_bootstrap_command once.
-  # Later deploys come from deploy.yml and don't change this.
+  # deploy.yml pushes every tested commit to ECR as <sha> and, once the service
+  # exists, rolls it out; it does not change this value.
   api_image_tag = ""
 }
 
@@ -100,6 +101,9 @@ module "api" {
   source = "../../modules/api"
   name   = local.name
   image  = local.api_image_tag == "" ? "" : "${module.ecr.repository_url}:${local.api_image_tag}"
+
+  # Same name the bootstrap gives it ("<project>-workload-boundary" under /rajdurbar/).
+  permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/rajdurbar/rajdurbar-workload-boundary"
 
   vpc_cidr_block        = module.network.vpc_cidr_block
   subnet_ids            = module.network.public_subnet_ids
