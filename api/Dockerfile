@@ -3,17 +3,16 @@
 # Spring Boot API image (hld.md 2.2): Java 25, small JRE base, non-root user,
 # built for ARM64 (Graviton) in CI: docker build --platform linux/arm64 api/
 #
-# Build context is api/. Tests run in CI before this, so the image build skips them.
+# Build context is api/. Tests are the separate "API test + build" CI job, so
+# the image build skips them; deploy.yml must only push after that job passes.
 
 FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /src
 
-# Gradle wrapper and build files first, so the dependency download is cached
-# until they change.
+# The cache mount keeps the Gradle distribution and dependency jars between
+# local builds (`gradlew dependencies` would only resolve metadata, not jars).
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
-RUN --mount=type=cache,target=/root/.gradle ./gradlew dependencies --no-daemon -q > /dev/null
-
 COPY src src
 RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon -q \
  && cp "$(find build/libs -name '*.jar' ! -name '*-plain.jar')" app.jar \

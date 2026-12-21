@@ -77,6 +77,7 @@ jobs:
   api-image:
     name: API image (arm64) build + smoke test
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -92,7 +93,13 @@ jobs:
           docker run -d --name db --network smoke \
             -e POSTGRES_DB=rajdurbar -e POSTGRES_USER=rajdurbar -e POSTGRES_PASSWORD=smoke \
             postgres:17-alpine
-          until docker exec db pg_isready -U rajdurbar -d rajdurbar; do sleep 1; done
+          # Over TCP: during initdb the entrypoint's temporary server listens only on
+          # the Unix socket, so a socket check can pass before the real server is up.
+          for i in $(seq 1 60); do
+            if docker exec db pg_isready -h 127.0.0.1 -U rajdurbar -d rajdurbar; then break; fi
+            if [ "$i" = 60 ]; then echo "Postgres not ready after 1 minute"; exit 1; fi
+            sleep 1
+          done
           # Test-only staff hash ("correct horse battery staple"), as in ApiIntegrationTest.
           docker run -d --name api --network smoke -p 8080:8080 \
             -e DB_URL=jdbc:postgresql://db:5432/rajdurbar \
@@ -105,6 +112,9 @@ jobs:
         run: |
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8080/actuator/health/readiness; then echo; exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' api)" != true ]; then
+              echo "API container exited"; exit 1
+            fi
             sleep 2
           done
           echo "API not ready after 2 minutes"
