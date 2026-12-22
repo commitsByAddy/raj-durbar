@@ -13,6 +13,8 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # RDS reports it this way; without it every plan shows a no-op change.
+    apply_method = "pending-reboot"
   }
 
   parameter {
