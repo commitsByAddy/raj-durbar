@@ -170,11 +170,12 @@ resource "aws_iam_role_policy" "plan_state" {
   policy = data.aws_iam_policy_document.plan_state.json
 }
 
-# Terraform refreshes aws_secretsmanager_secret_version by reading the value,
-# and ReadOnlyAccess doesn't include GetSecretValue, so plans failed. Only the
-# CloudFront origin-verify secret is managed this way, and its value is already
-# in Terraform state, which this role reads anyway, so this exposes nothing new.
-# Other secrets (staff password hash, RDS master) stay unreadable.
+# To refresh aws_secretsmanager_secret_version, Terraform reads the secret value.
+# ReadOnlyAccess does not include GetSecretValue. Without this policy, the plan fails.
+# This policy gives access to the origin-verify secret only. Terraform state
+# also contains this value, and this role can read the state.
+# Thus, this policy does not show more data. The role cannot read other secrets
+# (the staff password hash and the RDS master password).
 data "aws_iam_policy_document" "plan_secrets" {
   statement {
     sid       = "RefreshOriginVerifySecret"

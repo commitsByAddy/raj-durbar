@@ -1,0 +1,9 @@
+# Keep LF line endings in these files on all computers, also on Windows.
+# Terraform sends the text of some files to AWS (SQL in a task definition,
+# function code in CloudFront). If one computer uses CRLF and CI uses LF,
+# each plan shows a change that is not real.
+*.tf      text eol=lf
+*.tfvars  text eol=lf
+*.hcl     text eol=lf
+*.sql     text eol=lf
+*.sh      text eol=lf
