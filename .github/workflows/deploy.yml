@@ -159,11 +159,26 @@ jobs:
               exit 1
             fi
           done
-          running=$(aws ecs describe-task-definition \
-            --task-definition "$(aws ecs describe-services --cluster "$NAME" --services "$service_arn" --query 'services[0].taskDefinition' --output text)" \
-            --query 'taskDefinition.containerDefinitions[0].image' --output text)
-          if [ "$running" != "$IMAGE" ]; then
-            echo "Deploy rolled back: service runs $running, not $IMAGE. See the API log group." | tee -a "$GITHUB_STEP_SUMMARY"
+          # Look at the tasks that run now. (An Express service has no
+          # services[0].taskDefinition. Each deployment has its own.)
+          tasks=$(aws ecs list-tasks --cluster "$NAME" --service-name "${NAME}-api" \
+            --desired-status RUNNING --query 'taskArns' --output text)
+          if [ -z "$tasks" ] || [ "$tasks" = "None" ]; then
+            echo "Deploy failed: no API task runs. See the API log group." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          # Get the images first, so that a failed call stops the job. (The
+          # "|| true" below is for grep only: grep exits 1 when no line stays.)
+          # shellcheck disable=SC2086 # one argument for each task ARN
+          images=$(aws ecs describe-tasks --cluster "$NAME" --tasks $tasks \
+            --query 'tasks[].containers[0].image' --output text)
+          if [ -z "$images" ]; then
+            echo "Deploy failed: ECS did not describe the API tasks ($tasks)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          others=$(echo "$images" | tr '\t' '\n' | grep -vxF "$IMAGE" || true)
+          if [ -n "$others" ]; then
+            echo "Deploy rolled back: tasks run $(echo "$others" | sort -u | tr '\n' ' ')not $IMAGE. See the API log group." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "Staging API now runs $IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
