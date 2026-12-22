@@ -170,6 +170,25 @@ resource "aws_iam_role_policy" "plan_state" {
   policy = data.aws_iam_policy_document.plan_state.json
 }
 
+# Terraform refreshes aws_secretsmanager_secret_version by reading the value,
+# and ReadOnlyAccess doesn't include GetSecretValue, so plans failed. Only the
+# CloudFront origin-verify secret is managed this way, and its value is already
+# in Terraform state, which this role reads anyway, so this exposes nothing new.
+# Other secrets (staff password hash, RDS master) stay unreadable.
+data "aws_iam_policy_document" "plan_secrets" {
+  statement {
+    sid       = "RefreshOriginVerifySecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = ["arn:${data.aws_partition.current.partition}:secretsmanager:${var.region}:${local.account_id}:secret:${var.project}-*/api/origin-verify-*"]
+  }
+}
+
+resource "aws_iam_role_policy" "plan_secrets" {
+  name   = "refresh-terraform-managed-secrets"
+  role   = aws_iam_role.plan.id
+  policy = data.aws_iam_policy_document.plan_secrets.json
+}
+
 # --- Workload permissions boundary -----------------------------------------
 # Applied to every role the pipeline creates. Allows normal app permissions,
 # blocks anything that could escalate or tamper with security controls.
