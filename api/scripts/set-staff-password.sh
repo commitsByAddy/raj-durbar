@@ -35,8 +35,8 @@ if ! aws secretsmanager describe-secret --profile "$profile" --secret-id "$secre
 fi
 
 echo "Setting the $env_name staff password. At least 12 characters; three or four random words work well."
-read -r -s -p "New staff password: " password; echo
-read -r -s -p "Same again: " again; echo
+IFS= read -r -s -p "New staff password: " password; echo
+IFS= read -r -s -p "Same again: " again; echo
 if [ "$password" != "$again" ]; then
   echo "The two passwords don't match. Nothing changed." >&2
   exit 1
@@ -57,6 +57,7 @@ fi
 unset password
 
 case "$hash" in
+  *[[:space:]]*) echo "Unexpected output from hashStaffPassword. Nothing changed." >&2; exit 1 ;;
   '$argon2id$'*) ;;
   *) echo "Unexpected output from hashStaffPassword. Nothing changed." >&2; exit 1 ;;
 esac
