@@ -44,6 +44,14 @@ resource "aws_db_instance" "this" {
   username                    = var.master_username
   manage_master_user_password = true
 
+  # The API and Flyway log in with IAM tokens (app_user, migrator), not with
+  # passwords (hld.md 3.2). Without this setting, RDS refuses these logins.
+  iam_database_authentication_enabled = true
+
+  # Apply changes now, not in the next maintenance window. Use this setting
+  # for staging only: some changes restart the database.
+  apply_immediately = var.apply_immediately
+
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [var.security_group_id]
   parameter_group_name   = aws_db_parameter_group.this.name
