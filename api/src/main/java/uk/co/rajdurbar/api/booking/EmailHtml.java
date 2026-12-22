@@ -25,7 +25,7 @@ final class EmailHtml {
     private static final String SERIF = "Georgia, 'Times New Roman', serif";
     private static final String SANS = "Arial, Helvetica, sans-serif";
 
-    private static final String PHONE_LINK = "tel:01932348400";
+    private static final String PHONE_LINK = "tel:" + BookingEmails.PHONE.replace(" ", "");
     private static final String SITE = "https://rajdurbar.co.uk";
 
     private EmailHtml() {}
@@ -54,7 +54,7 @@ final class EmailHtml {
                 <title>%s</title>
                 </head>
                 <body style="margin:0;padding:0;background-color:%s;">
-                <div style="display:none;max-height:0;overflow:hidden;opacity:0;">%s</div>
+                <div style="display:none;mso-hide:all;font-size:1px;line-height:1px;max-height:0;max-width:0;overflow:hidden;opacity:0;color:transparent;">%s%s</div>
                 <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" bgcolor="%s" style="background-color:%s;">
                 <tr><td align="center" style="padding:24px 12px;">
                 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%%;max-width:600px;">
@@ -68,7 +68,7 @@ final class EmailHtml {
                 </td></tr>
                 <tr><td style="padding:24px 32px;font-family:%s;font-size:13px;line-height:1.6;color:%s;text-align:center;">
                 Raj Durbar &middot; 31 The Broadway, New Haw, Addlestone KT15 3EU<br>
-                <a href="%s" style="color:%s;text-decoration:underline;">01932 348400</a> &middot; <a href="%s" style="color:%s;text-decoration:underline;">rajdurbar.co.uk</a><br>
+                <a href="%s" style="color:%s;text-decoration:underline;">%s</a> &middot; <a href="%s" style="color:%s;text-decoration:underline;">rajdurbar.co.uk</a><br>
                 Reply to this email to contact us.
                 </td></tr>
                 </table>
@@ -80,6 +80,9 @@ final class EmailHtml {
                 escape(subject),
                 MAROON_DEEP,
                 escape(preview),
+                // Stops inboxes filling the rest of the preview line with the
+                // body, which starts with the same sentence.
+                "&zwnj;&nbsp;".repeat(80),
                 MAROON_DEEP, MAROON_DEEP,
                 MAROON, MAROON, GOLD,
                 SERIF, CREAM_TEXT, GOLD,
@@ -88,7 +91,7 @@ final class EmailHtml {
                 body,
                 SERIF, MAROON,
                 SANS, BORDER,
-                PHONE_LINK, GOLD, SITE, GOLD);
+                PHONE_LINK, GOLD, escape(BookingEmails.PHONE), SITE, GOLD);
     }
 
     private static String paragraph(String text) {

@@ -6,6 +6,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * The guest emails in requirements.md 2.3. Each email is a list of blocks.
@@ -73,17 +75,14 @@ final class BookingEmails {
 
     /** Null blocks (an empty note) are left out. */
     private static Email email(Kind kind, String subject, Details d, Block... blocks) {
-        List<Block> body = new ArrayList<>();
-        for (Block b : blocks) {
-            if (b != null) {
-                body.add(b);
-            }
-        }
-        return new Email(kind, subject, text(d, body), EmailHtml.render(subject, "Hello " + d.name() + ",", body));
+        List<Block> body = Stream.of(blocks).filter(Objects::nonNull).toList();
+        String greeting = "Hello " + d.name() + ",";
+        return new Email(kind, subject, text(greeting, body), EmailHtml.render(subject, greeting, body));
     }
 
-    private static String text(Details d, List<Block> blocks) {
+    private static String text(String greeting, List<Block> blocks) {
         List<String> parts = new ArrayList<>();
+        parts.add(greeting);
         for (Block b : blocks) {
             parts.add(switch (b) {
                 case Paragraph p -> p.text();
@@ -91,7 +90,7 @@ final class BookingEmails {
                 case Note n -> "A note from us:\n\n  " + n.message().replace("\n", "\n  ");
             });
         }
-        return "Hello " + d.name() + ",\n\n" + String.join("\n\n", parts) + SIGN_OFF;
+        return String.join("\n\n", parts) + SIGN_OFF;
     }
 
     private static Note note(String message) {
