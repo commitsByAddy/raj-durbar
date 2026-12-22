@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ApiError, shortDay, staffApi, type Booking } from '../../lib/staffApi';
+import { ApiError, GENERIC, shortDay, staffApi, type Booking } from '../../lib/staffApi';
 import Modal from './Modal';
 
 type Props = {
@@ -34,7 +34,7 @@ export default function DecisionDialog({ decision: { booking: b, kind }, onClose
         setBusy(false);
         return;
       }
-      onFailed(e instanceof ApiError ? e : new ApiError(0, 'Something went wrong. Please try again.'));
+      onFailed(e instanceof ApiError ? e : new ApiError(0, GENERIC));
     }
   }
 

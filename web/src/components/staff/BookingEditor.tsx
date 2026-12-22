@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, staffApi, type Booking, type BookingInput, type FieldErrors } from '../../lib/staffApi';
+import { ApiError, GENERIC, staffApi, type Booking, type BookingInput, type FieldErrors } from '../../lib/staffApi';
 import Modal from './Modal';
 
 type Props = {
@@ -62,9 +62,13 @@ export default function BookingEditor({ editor, today, onClose, onSaved, onFaile
       const saved = adding ? await staffApi.add(input) : await staffApi.update(editor.booking.id, input);
       onSaved(saved, adding);
     } catch (err) {
-      const apiErr = err instanceof ApiError ? err : new ApiError(0, 'Something went wrong. Please try again.');
-      if (Object.keys(apiErr.fieldErrors).length) setErrors(apiErr.fieldErrors);
-      else setFormError(apiErr.message);
+      const apiErr = err instanceof ApiError ? err : new ApiError(0, GENERIC);
+      setErrors(apiErr.fieldErrors);
+      // An error for a key with no input (for example "status") shows above the buttons.
+      const unshown = Object.entries(apiErr.fieldErrors)
+        .filter(([k]) => !(FIELDS as string[]).includes(k))
+        .map(([, v]) => v);
+      if (unshown.length || !Object.keys(apiErr.fieldErrors).length) setFormError(unshown.join(' ') || apiErr.message);
       onFailed(apiErr);
       setBusy(false);
     }

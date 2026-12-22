@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate, londonNow } from '../../lib/booking';
 import {
   ApiError,
+  GENERIC,
   STATUS_LABEL,
   addDays,
   byTime,
@@ -42,6 +43,9 @@ export default function Bookings({ onSignedOut }: Props) {
   const [day, setDay] = useState(today);
   const [upcoming, setUpcoming] = useState<Booking[] | null>(null);
   const [past, setPast] = useState<Booking[] | null>(null);
+  // A past day that did not load: its message, and a counter to try again.
+  const [pastError, setPastError] = useState('');
+  const [pastTry, setPastTry] = useState(0);
   const [filter, setFilter] = useState<Filter>('active');
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
@@ -51,6 +55,9 @@ export default function Bookings({ onSignedOut }: Props) {
   const [change, setChange] = useState<StatusChange | null>(null);
   const [busy, setBusy] = useState(false);
   const seenPending = useRef<Set<string> | null>(null);
+  // Goes up on each local change. A load that started before the change is out of date.
+  const version = useRef(0);
+  const flashTimer = useRef<number | undefined>(undefined);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
 
   const fail = useCallback(
@@ -59,14 +66,16 @@ export default function Bookings({ onSignedOut }: Props) {
         onSignedOut(e);
         return;
       }
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof ApiError ? e.message : GENERIC);
     },
     [onSignedOut],
   );
 
   const load = useCallback(async () => {
+    const v = version.current;
     try {
       const list = await staffApi.upcoming();
+      if (v !== version.current) return;
       setUpcoming(list);
       setError('');
       // Mark requests that came in since the last load as new.
@@ -89,19 +98,23 @@ export default function Bookings({ onSignedOut }: Props) {
 
   // A past day is not in the "from today on" list.
   useEffect(() => {
-    if (day >= today) {
-      setPast(null);
-      return;
-    }
+    // Do not show the list of the previous day under the new date.
+    setPast(null);
+    setPastError('');
+    if (day >= today) return;
     let stale = false;
     staffApi
       .day(day)
       .then((list) => !stale && setPast(list))
-      .catch(fail);
+      .catch((e) => {
+        if (stale) return;
+        if (e instanceof ApiError && e.status === 401) fail(e);
+        else setPastError(e instanceof ApiError ? e.message : GENERIC);
+      });
     return () => {
       stale = true;
     };
-  }, [day, today, fail]);
+  }, [day, today, fail, pastTry]);
 
   const pending = useMemo(() => (upcoming ?? []).filter((b) => b.status === 'PENDING'), [upcoming]);
 
@@ -131,14 +144,17 @@ export default function Bookings({ onSignedOut }: Props) {
       return [...rest, updated].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     };
     setUpcoming((list) => (updated.date >= today ? swap(list) : list?.filter((b) => b.id !== updated.id) ?? null));
-    setPast((list) => swap(list));
+    // The past list holds one day only.
+    setPast((list) => (updated.date === day ? swap(list) : (list?.filter((b) => b.id !== updated.id) ?? null)));
+    version.current++;
     setFresh((old) => {
       const next = new Set(old);
       next.delete(updated.id);
       return next;
     });
     setFlash(note);
-    window.setTimeout(() => setFlash(''), 6000);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash(''), 6000);
   }
 
   async function applyChange() {
@@ -151,8 +167,9 @@ export default function Bookings({ onSignedOut }: Props) {
       setChange(null);
     } catch (e) {
       setChange(null);
+      // Load first: a good load clears the error, and this error must stay.
+      await load();
       fail(e);
-      load();
     } finally {
       setBusy(false);
     }
@@ -248,7 +265,14 @@ export default function Bookings({ onSignedOut }: Props) {
           </label>
         </div>
 
-        {upcoming === null || (day < today && past === null) ? (
+        {pastError ? (
+          <div className="staff-empty" role="alert">
+            <p className="staff-error">{pastError}</p>
+            <button type="button" className="staff-btn staff-btn--outline" onClick={() => setPastTry((n) => n + 1)}>
+              Try again
+            </button>
+          </div>
+        ) : upcoming === null || (day < today && past === null) ? (
           <p className="staff-wait">Loading bookings…</p>
         ) : shown.length === 0 ? (
           <p className="staff-empty">{dayList.length === 0 ? 'No bookings on this day.' : 'No bookings match.'}</p>
@@ -298,12 +322,15 @@ export default function Bookings({ onSignedOut }: Props) {
           onClose={() => setDecision(null)}
           onDone={(b) => {
             setDecision(null);
-            replace(b, `${b.name ?? 'Booking'}: ${b.status === 'CONFIRMED' ? 'confirmed' : 'declined'}. We emailed the guest.`);
+            replace(
+              b,
+              `${b.name ?? 'Booking'}: ${b.status === 'CONFIRMED' ? 'confirmed' : 'declined'}. ${b.email ? 'We emailed the guest.' : 'There is no email address. Phone the guest.'}`,
+            );
           }}
           onFailed={(e) => {
             setDecision(null);
-            fail(e);
-            load();
+            // Load first: a good load clears the error, and this error must stay.
+            load().then(() => fail(e));
           }}
         />
       )}

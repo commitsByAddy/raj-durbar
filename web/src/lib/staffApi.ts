@@ -47,7 +47,7 @@ export class ApiError extends Error {
   }
 }
 
-const GENERIC = 'Something went wrong. Please try again.';
+export const GENERIC ='Something went wrong. Please try again.';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;

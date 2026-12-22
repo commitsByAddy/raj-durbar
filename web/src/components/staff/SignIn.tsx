@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { ApiError, staffApi } from '../../lib/staffApi';
+import { ApiError, GENERIC, staffApi } from '../../lib/staffApi';
 
 type Props = { notice?: string; onSignedIn: () => void };
 
@@ -24,7 +24,7 @@ export default function SignIn({ notice, onSignedIn }: Props) {
       setPassword('');
       onSignedIn();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof ApiError ? err.message : GENERIC);
     } finally {
       setBusy(false);
     }

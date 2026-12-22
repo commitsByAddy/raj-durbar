@@ -17,7 +17,7 @@ import StaffApp from '../components/staff/StaffApp.tsx';
   </head>
   <body class="staff-body">
     <StaffApp client:only="react">
-      <p slot="fallback" style="padding:2rem;text-align:center">Loading the bookings screen…</p>
+      <p slot="fallback" class="staff-fallback">Loading the bookings screen…</p>
     </StaffApp>
     <noscript><p>The bookings screen needs JavaScript.</p></noscript>
   </body>
@@ -28,5 +28,10 @@ import StaffApp from '../components/staff/StaffApp.tsx';
     margin: 0;
     background: #faf5ea;
     color: #3d0f17;
+  }
+  /* A class, not style="": the page CSP blocks style attributes (astro.config.mjs). */
+  .staff-fallback {
+    padding: 2rem;
+    text-align: center;
   }
 </style>
