@@ -1,0 +1,32 @@
+---
+// Staff area: sign in and the bookings screen (requirements.md 2.4).
+// Not part of the public site: no site header or footer, not indexed.
+import '../styles/global.css';
+import StaffApp from '../components/staff/StaffApp.tsx';
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Bookings · Raj Durbar</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#3D0F17" />
+  </head>
+  <body class="staff-body">
+    <StaffApp client:only="react">
+      <p slot="fallback" style="padding:2rem;text-align:center">Loading the bookings screen…</p>
+    </StaffApp>
+    <noscript><p>The bookings screen needs JavaScript.</p></noscript>
+  </body>
+</html>
+
+<style is:global>
+  body.staff-body {
+    margin: 0;
+    background: #faf5ea;
+    color: #3d0f17;
+  }
+</style>
