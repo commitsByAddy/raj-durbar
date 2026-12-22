@@ -90,6 +90,7 @@ module "database" {
   subnet_ids          = module.network.private_subnet_ids
   security_group_id   = module.network.db_security_group_id
   deletion_protection = false # staging can be rebuilt; production sets true
+  apply_immediately   = true  # staging does not wait for the maintenance window
 }
 
 module "ecr" {

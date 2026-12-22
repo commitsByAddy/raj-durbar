@@ -40,6 +40,12 @@ variable "backup_retention_days" {
   default = 7
 }
 
+variable "apply_immediately" {
+  description = "true: apply changes now. false: apply them in the maintenance window. Use false for production."
+  type        = bool
+  default     = false
+}
+
 variable "deletion_protection" {
   description = "true for production; staging can be torn down freely."
   type        = bool
