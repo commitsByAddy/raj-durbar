@@ -50,7 +50,7 @@ locals {
   # fill the staff password secret and run db_bootstrap_command once.
   # deploy.yml pushes every tested commit to ECR as <sha> and, once the service
   # exists, rolls it out; it does not change this value.
-  api_image_tag = ""
+  api_image_tag = "2bc58c6d411c89de1e77015d3042f8af4293e12f"
 }
 
 data "aws_caller_identity" "current" {}

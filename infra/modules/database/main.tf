@@ -13,6 +13,9 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # RDS shows this parameter with this apply method.
+    # Without this line, each plan shows a change that is not real.
+    apply_method = "pending-reboot"
   }
 
   parameter {

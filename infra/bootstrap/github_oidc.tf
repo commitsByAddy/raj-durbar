@@ -170,6 +170,26 @@ resource "aws_iam_role_policy" "plan_state" {
   policy = data.aws_iam_policy_document.plan_state.json
 }
 
+# To refresh aws_secretsmanager_secret_version, Terraform reads the secret value.
+# ReadOnlyAccess does not include GetSecretValue. Without this policy, the plan fails.
+# This policy gives access to the origin-verify secret only. Terraform state
+# also contains this value, and this role can read the state.
+# Thus, this policy does not show more data. The role cannot read other secrets
+# (the staff password hash and the RDS master password).
+data "aws_iam_policy_document" "plan_secrets" {
+  statement {
+    sid       = "RefreshOriginVerifySecret"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = ["arn:${data.aws_partition.current.partition}:secretsmanager:${var.region}:${local.account_id}:secret:${var.project}-*/api/origin-verify-*"]
+  }
+}
+
+resource "aws_iam_role_policy" "plan_secrets" {
+  name   = "refresh-terraform-managed-secrets"
+  role   = aws_iam_role.plan.id
+  policy = data.aws_iam_policy_document.plan_secrets.json
+}
+
 # --- Workload permissions boundary -----------------------------------------
 # Applied to every role the pipeline creates. Allows normal app permissions,
 # blocks anything that could escalate or tamper with security controls.
