@@ -17,7 +17,7 @@ public class OutboxRepository {
 
     /** An email claimed for sending. {@code attempts} includes this one. */
     record Claimed(UUID id, UUID bookingId, String kind, String toAddress, String subject, String body,
-            int attempts, OffsetDateTime createdAt) {}
+            String htmlBody, int attempts, OffsetDateTime createdAt) {}
 
     private final JdbcClient jdbc;
 
@@ -26,15 +26,16 @@ public class OutboxRepository {
     }
 
     /** Queues an email. Call inside the transaction that changes the booking. */
-    public void add(UUID bookingId, String kind, String to, String subject, String body) {
+    public void add(UUID bookingId, String kind, String to, String subject, String body, String html) {
         jdbc.sql("""
-                insert into email_outbox (booking_id, kind, to_address, subject, body)
-                values (:booking, :kind, :to, :subject, :body)""")
+                insert into email_outbox (booking_id, kind, to_address, subject, body, html_body)
+                values (:booking, :kind, :to, :subject, :body, :html)""")
                 .param("booking", bookingId)
                 .param("kind", kind)
                 .param("to", to)
                 .param("subject", subject)
                 .param("body", body)
+                .param("html", html)
                 .update();
     }
 
@@ -53,7 +54,7 @@ public class OutboxRepository {
                                order by created_at
                                limit :limit
                                  for update skip locked)
-                returning id, booking_id, kind, to_address, subject, body, attempts, created_at""")
+                returning id, booking_id, kind, to_address, subject, body, html_body, attempts, created_at""")
                 .param("limit", limit)
                 .query(Claimed.class)
                 .list()

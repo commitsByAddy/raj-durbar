@@ -20,7 +20,7 @@ class OutboxSenderTest {
 
     private static OutboxRepository.Claimed email(String to) {
         return new OutboxRepository.Claimed(UUID.randomUUID(), UUID.randomUUID(), "CONFIRMED", to, "Subject",
-                "Body", 1, java.time.OffsetDateTime.now());
+                "Body", "<p>Body</p>", 1, java.time.OffsetDateTime.now());
     }
 
     @Test
@@ -29,11 +29,13 @@ class OutboxSenderTest {
         OutboxRepository.Claimed bad = email("bounce@example.com");
         when(outbox.claimDue(anyInt())).thenReturn(List.of(ok, bad));
         doThrow(new IllegalStateException("SES rejected bounce@example.com"))
-                .when(sender).send("bounce@example.com", "Subject", "Body");
+                .when(sender).send("bounce@example.com", "Subject", "Body", "<p>Body</p>");
 
         job.sendDue();
 
         verify(outbox).sent(ok.id());
+        // The HTML part goes to the sender with the plain text.
+        verify(sender).send("sam@example.com", "Subject", "Body", "<p>Body</p>");
         // Only the exception's class is stored: its message quotes the address.
         verify(outbox).failed(bad.id(), "IllegalStateException");
         verify(outbox, never()).sent(bad.id());
@@ -47,6 +49,6 @@ class OutboxSenderTest {
         job.sendDue();
 
         verify(sender, never()).send(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any());
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }

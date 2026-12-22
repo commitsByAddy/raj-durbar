@@ -90,6 +90,7 @@ class StaffBookingControllerTest {
 
         verify(outbox).add(eq(ID), eq("CONFIRMED"), eq("sam@example.com"),
                 eq("Your table is booked: Saturday 5 December, 7pm"),
+                org.mockito.ArgumentMatchers.contains("Window table for you."),
                 org.mockito.ArgumentMatchers.contains("Window table for you."));
     }
 
@@ -108,7 +109,7 @@ class StaffBookingControllerTest {
         when(bookings.update(any(), any(), any(), any())).thenReturn(false);
 
         mvc.perform(post("/api/staff/bookings/" + ID + ":confirm")).andExpect(status().isConflict());
-        verify(outbox, never()).add(any(), any(), any(), any(), any());
+        verify(outbox, never()).add(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -119,7 +120,7 @@ class StaffBookingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.booking.status", is("CONFIRMED")));
         verify(bookings, never()).update(any(), any(), any(), any());
-        verify(outbox, never()).add(any(), any(), any(), any(), any());
+        verify(outbox, never()).add(any(), any(), any(), any(), any(), any());
     }
 
     @Test

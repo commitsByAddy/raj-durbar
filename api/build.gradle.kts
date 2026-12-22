@@ -56,6 +56,16 @@ tasks.withType<Test> {
 	}
 }
 
+// Writes the guest emails as HTML and text files with sample data, to look at
+// the layout in a browser: build/email-preview/*.html
+tasks.register<JavaExec>("previewEmails") {
+	group = "application"
+	description = "Writes the guest emails to build/email-preview"
+	classpath = sourceSets["test"].runtimeClasspath
+	mainClass = "uk.co.rajdurbar.api.booking.PreviewBookingEmails"
+	args(layout.buildDirectory.dir("email-preview").get().asFile.path)
+}
+
 // Prints the Argon2id hash to store as STAFF_PASSWORD_HASH (docs/checklist.md, Phase 8).
 tasks.register<JavaExec>("hashStaffPassword") {
 	group = "application"

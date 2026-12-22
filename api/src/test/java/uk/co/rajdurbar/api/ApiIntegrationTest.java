@@ -78,18 +78,18 @@ class ApiIntegrationTest {
     /** Stands in for SES: records what was sent, and refuses addresses starting "bounce". */
     @TestConfiguration(proxyBeanMethods = false)
     static class RecordedEmails {
-        record Sent(String to, String subject, String body) {}
+        record Sent(String to, String subject, String body, String html) {}
 
         static final java.util.List<Sent> SENT = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Bean
         @Primary
         EmailSender recordingEmailSender() {
-            return (to, subject, body) -> {
+            return (to, subject, body, html) -> {
                 if (to.startsWith("bounce")) {
                     throw new IllegalStateException("SES said no to " + to);
                 }
-                SENT.add(new Sent(to, subject, body));
+                SENT.add(new Sent(to, subject, body, html));
             };
         }
     }
@@ -518,7 +518,9 @@ class ApiIntegrationTest {
                 "Your booking has changed: Monday 14 December, 7pm");
         assertThat(RecordedEmails.SENT).anyMatch(e -> e.to().equals("sam@example.com")
                 && e.subject().equals("Your table is booked: Monday 14 December, 7pm")
-                && e.body().contains("A table for 3") && e.body().contains("Window table for you."));
+                && e.body().contains("A table for 3") && e.body().contains("Window table for you.")
+                // The HTML part comes through the outbox too.
+                && e.html() != null && e.html().contains("Window table for you."));
     }
 
     @Test
