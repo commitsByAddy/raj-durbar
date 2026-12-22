@@ -167,9 +167,16 @@ jobs:
             echo "Deploy failed: no API task runs. See the API log group." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+          # Get the images first, so that a failed call stops the job. (The
+          # "|| true" below is for grep only: grep exits 1 when no line stays.)
           # shellcheck disable=SC2086 # one argument for each task ARN
-          others=$(aws ecs describe-tasks --cluster "$NAME" --tasks $tasks \
-            --query 'tasks[].containers[0].image' --output text | tr '\t' '\n' | grep -vxF "$IMAGE" || true)
+          images=$(aws ecs describe-tasks --cluster "$NAME" --tasks $tasks \
+            --query 'tasks[].containers[0].image' --output text)
+          if [ -z "$images" ]; then
+            echo "Deploy failed: ECS did not describe the API tasks ($tasks)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          others=$(echo "$images" | tr '\t' '\n' | grep -vxF "$IMAGE" || true)
           if [ -n "$others" ]; then
             echo "Deploy rolled back: tasks run $(echo "$others" | sort -u | tr '\n' ' ')not $IMAGE. See the API log group." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
