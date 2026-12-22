@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Sets the shared staff password for an environment (docs/checklist.md, Phase 8).
+# Sets the shared staff password for one environment (docs/checklist.md, Phase 8).
 #
 #   bash api/scripts/set-staff-password.sh [staging|production]
 #
-# Run it in your own terminal (Git Bash on Windows): it asks for the password
-# with typing hidden, hashes it with Argon2id (./gradlew hashStaffPassword) and
-# stores ONLY the hash in Secrets Manager (<project>-<env>/api/staff-password-hash).
-# The password itself is never written anywhere. Running it again replaces it;
-# running API tasks pick the new hash up when they next start.
+# Run this script in your own terminal (Git Bash on Windows).
+# The script asks for the password. It does not show the password when you type it.
+# The script makes an Argon2id hash of the password (./gradlew hashStaffPassword).
+# The script stores only the hash in Secrets Manager (<project>-<env>/api/staff-password-hash).
+# The script does not write the password to a file or to the screen.
+# To change the password, run the script again.
+# The API tasks use the new hash when they start again.
 #
-# Needs: AWS login for the profile (aws sso login --profile rajdurbar).
+# Before you start, log in to AWS: aws sso login --profile rajdurbar
 
 set -euo pipefail
 
@@ -24,32 +26,33 @@ secret_id="rajdurbar-${env_name}/api/staff-password-hash"
 api_dir="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ ! -t 0 ]; then
-  echo "Run this in your own terminal: it needs to read the password from the keyboard." >&2
+  echo "Run this script in your own terminal. The script must read the password from the keyboard." >&2
   exit 1
 fi
 
-# Fail before asking for the password if the login or secret isn't there.
+# Stop before the password prompt if the AWS login or the secret is not available.
 if ! aws secretsmanager describe-secret --profile "$profile" --secret-id "$secret_id" >/dev/null; then
-  echo "Can't reach secret $secret_id. Log in first: aws sso login --profile $profile" >&2
+  echo "Cannot get secret $secret_id. Log in first: aws sso login --profile $profile" >&2
   exit 1
 fi
 
-echo "Setting the $env_name staff password. At least 12 characters; three or four random words work well."
+echo "Set the $env_name staff password. Use 12 or more characters. Three or four random words are good."
 IFS= read -r -s -p "New staff password: " password; echo
 IFS= read -r -s -p "Same again: " again; echo
 if [ "$password" != "$again" ]; then
-  echo "The two passwords don't match. Nothing changed." >&2
+  echo "The two passwords are different. Nothing changed." >&2
   exit 1
 fi
 unset again
 
-# The hasher reads the password from stdin (no console under Gradle) and checks
-# the length rules itself. Its prompt goes to stderr, so keep stderr for errors only.
+# Gradle has no console. Thus, the hasher reads the password from stdin.
+# The hasher also checks the length rules.
+# The hasher writes its prompt to stderr. The script shows stderr only if an error occurs.
 errors="$(mktemp)"
 trap 'rm -f "$errors"' EXIT
 if ! hash="$(printf '%s\n' "$password" | (cd "$api_dir" && ./gradlew -q --console=plain hashStaffPassword) 2>"$errors")"; then
   unset password
-  # First line is the hasher's reason (after its unused prompt); the rest is Gradle noise.
+  # The first line gives the reason from the hasher. The other lines come from Gradle.
   sed 's/^New staff password (it will show as you type): //' "$errors" | grep -m1 . >&2 || true
   echo "Nothing changed." >&2
   exit 1
