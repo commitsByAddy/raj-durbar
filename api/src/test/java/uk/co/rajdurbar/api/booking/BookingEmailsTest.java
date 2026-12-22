@@ -63,6 +63,71 @@ class BookingEmailsTest {
     }
 
     @Test
+    void htmlHasTheSameContentAsTheText() {
+        BookingEmails.Email e = BookingEmails.confirmed(SAM, "We've put you by the window.");
+        assertThat(e.html()).startsWith("<!DOCTYPE html>")
+                .contains("Hello Sam Patel,")
+                .contains("A table for 3")
+                .contains("Saturday 5 December at 7pm")
+                .contains("31 The Broadway")
+                .contains("A note from us")
+                .contains("We&#39;ve put you by the window.")
+                .contains("href=\"tel:01932348400\"");
+    }
+
+    @Test
+    void htmlEscapesWhatGuestsAndStaffType() {
+        BookingEmails.Details evil = new BookingEmails.Details("<script>alert(1)</script> & co",
+                LocalDate.of(2026, 12, 5), LocalTime.of(19, 0), 2);
+        BookingEmails.Email e = BookingEmails.declined(evil, "<img src=x onerror=alert(1)>\n\"quoted\"");
+        assertThat(e.html())
+                .doesNotContain("<script>").doesNotContain("<img")
+                .contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; co")
+                .contains("&lt;img src=x onerror=alert(1)&gt;<br>\n&quot;quoted&quot;");
+        // The plain text keeps the characters as typed.
+        assertThat(e.body()).contains("Hello <script>alert(1)</script> & co,");
+    }
+
+    @Test
+    void htmlLeavesOutAnEmptyNote() {
+        assertThat(BookingEmails.confirmed(SAM, " ").html()).doesNotContain("A note from us");
+    }
+
+    @Test
+    void textIsUnchangedByTheHtmlLayout() {
+        assertThat(BookingEmails.requestReceived(SAM).body()).isEqualTo("""
+                Hello Sam Patel,
+
+                Thanks for your request for a table for 3 on Saturday 5 December at 7pm.
+
+                It isn't confirmed yet. We'll check and email you shortly. If it's urgent, call us on 01932 348400.
+
+                Raj Durbar
+                01932 348400
+                """);
+        assertThat(BookingEmails.confirmed(SAM, "By the window.").body()).isEqualTo("""
+                Hello Sam Patel,
+
+                Your booking is confirmed:
+
+                  A table for 3
+                  Saturday 5 December at 7pm
+                  Raj Durbar, 31 The Broadway, New Haw, Addlestone KT15 3EU
+
+                A note from us:
+
+                  By the window.
+
+                If you need to change or cancel, reply to this email or call us on 01932 348400.
+
+                See you soon,
+
+                Raj Durbar
+                01932 348400
+                """);
+    }
+
+    @Test
     void subjectsNeverCarryTheGuestsName() {
         for (BookingEmails.Email e : new BookingEmails.Email[] {BookingEmails.requestReceived(SAM),
                 BookingEmails.confirmed(SAM, "x"), BookingEmails.declined(SAM, "x"), BookingEmails.changed(SAM, true)}) {

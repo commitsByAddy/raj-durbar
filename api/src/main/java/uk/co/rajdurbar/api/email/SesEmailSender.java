@@ -14,12 +14,19 @@ class SesEmailSender implements EmailSender {
     }
 
     @Override
-    public void send(String to, String subject, String body) {
+    public void send(String to, String subject, String body, String html) {
+        // With both parts, SES sends multipart/alternative. Clients that block
+        // HTML show the plain text.
         ses.sendEmail(r -> r
                 .fromEmailAddress(from)
                 .destination(d -> d.toAddresses(to))
                 .content(c -> c.simple(m -> m
                         .subject(s -> s.data(subject).charset("UTF-8"))
-                        .body(b -> b.text(t -> t.data(body).charset("UTF-8"))))));
+                        .body(b -> {
+                            b.text(t -> t.data(body).charset("UTF-8"));
+                            if (html != null) {
+                                b.html(h -> h.data(html).charset("UTF-8"));
+                            }
+                        }))));
     }
 }

@@ -88,7 +88,7 @@ public class BookingService {
     /** Phone bookings may have no email; then there's no one to tell. */
     private void queue(UUID bookingId, String to, BookingEmails.Email email) {
         if (to != null && !to.isBlank()) {
-            outbox.add(bookingId, email.kind().name(), to, email.subject(), email.body());
+            outbox.add(bookingId, email.kind().name(), to, email.subject(), email.body(), email.html());
         }
     }
 }

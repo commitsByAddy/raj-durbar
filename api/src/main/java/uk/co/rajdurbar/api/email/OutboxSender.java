@@ -44,7 +44,7 @@ public class OutboxSender {
 
     private void send(OutboxRepository.Claimed email) {
         try {
-            sender.send(email.toAddress(), email.subject(), email.body());
+            sender.send(email.toAddress(), email.subject(), email.body(), email.htmlBody());
             outbox.sent(email.id());
             log.info("Sent {} email for booking {}", email.kind(), email.bookingId());
         } catch (RuntimeException e) {
