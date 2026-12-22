@@ -37,8 +37,13 @@ variable "origin_verify_secret" {
   }
 }
 
+# Each page also has a <meta> CSP from Astro (web/astro.config.mjs) with a hash
+# for each inline script and style. The browser applies both policies. Thus,
+# an inline script runs only if its hash is in the page policy. This header
+# must allow inline scripts, or it blocks the scripts that Astro uses to start
+# the booking form. A <meta> CSP cannot set frame-ancestors, so this header keeps it.
 variable "content_security_policy" {
   description = "Fonts are self-hosted, so no third-party font or script hosts are needed."
   type        = string
-  default     = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+  default     = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
 }

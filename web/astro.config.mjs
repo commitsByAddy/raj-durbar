@@ -14,4 +14,11 @@ export default defineConfig({
     assets: '_astro',
   },
   integrations: [react()],
+  // Astro adds a <meta> Content-Security-Policy to each page. It contains a
+  // hash for each inline script and style on the page, so that only these run.
+  // CloudFront sends the other CSP rules as a header (infra/modules/web).
+  // Both policies apply. Thus, the header must also allow inline scripts.
+  security: {
+    csp: true,
+  },
 });
