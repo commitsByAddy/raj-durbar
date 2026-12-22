@@ -40,6 +40,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - run: node scripts/check-csp.mjs
 
       # deploy.yml publishes exactly this build, never a rebuild.
       - name: Keep the built site for deploy.yml
