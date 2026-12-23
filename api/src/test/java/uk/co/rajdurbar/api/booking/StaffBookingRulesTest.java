@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import uk.co.rajdurbar.api.hours.HoursRepository;
+import uk.co.rajdurbar.api.hours.SpecialHours;
 import uk.co.rajdurbar.api.hours.OpeningHours;
 
 class StaffBookingRulesTest {
@@ -28,6 +29,18 @@ class StaffBookingRulesTest {
                 case 5, 6 -> Optional.of(new OpeningHours(day, LocalTime.of(17, 0), LocalTime.of(23, 0), 30));
                 default -> Optional.of(new OpeningHours(day, LocalTime.of(17, 30), LocalTime.of(22, 30), 30));
             };
+        }
+
+        /** Christmas Day closed; New Year's Eve open late. */
+        @Override
+        public Optional<SpecialHours> special(LocalDate date) {
+            if (date.equals(LocalDate.of(2026, 12, 25))) {
+                return Optional.of(new SpecialHours(date, null, null, "Christmas Day"));
+            }
+            if (date.equals(LocalDate.of(2026, 12, 31))) {
+                return Optional.of(new SpecialHours(date, LocalTime.of(18, 0), LocalTime.of(23, 59), null));
+            }
+            return Optional.empty();
         }
     };
 
@@ -62,6 +75,16 @@ class StaffBookingRulesTest {
         assertThat(RULES.check(phone("2026-12-03", "22:30", 2), null).errors()).containsKey("time");
         assertThat(RULES.check(phone("2026-12-08", "19:00", 2), null).errors())
                 .containsEntry("date", "We're closed that day.");
+    }
+
+    @Test
+    void specialHoursComeBeforeTheWeeklyHours() {
+        // Christmas Day is a Friday, usually open; its special hours say closed.
+        assertThat(RULES.check(phone("2026-12-25", "19:00", 2), null).errors())
+                .containsEntry("date", "We're closed that day.");
+        // New Year's Eve (Thursday, usually closes 22:30) is open until 23:59.
+        assertThat(RULES.check(phone("2026-12-31", "23:00", 2), null).ok()).isTrue();
+        assertThat(RULES.check(phone("2026-12-31", "17:30", 2), null).errors()).containsKey("time");
     }
 
     @Test

@@ -59,7 +59,7 @@ public class BookingRules {
 
         LocalDate date = parseDate(r.date());
         Optional<OpeningHours> day = date == null ? Optional.empty()
-                : hours.forDay(OpeningHours.dayNumber(date.getDayOfWeek()));
+                : hours.forDate(date);
         LocalDateTime now = LocalDateTime.now(clock);
 
         // Same as the website: a day with no bookable slot left is a date problem, not a time one.

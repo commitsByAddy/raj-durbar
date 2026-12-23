@@ -65,7 +65,7 @@ public class StaffBookingRules {
         if (time == null) {
             errors.put("time", "Please choose a time.");
         } else if (date != null) {
-            Optional<OpeningHours> day = hours.forDay(OpeningHours.dayNumber(date.getDayOfWeek()));
+            Optional<OpeningHours> day = hours.forDate(date);
             if (day.isEmpty()) {
                 errors.put("date", "We're closed that day.");
             } else if (time.isBefore(day.get().opens()) || !time.isBefore(day.get().closes())) {

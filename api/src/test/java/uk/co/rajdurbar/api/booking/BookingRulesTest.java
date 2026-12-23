@@ -3,6 +3,7 @@ package uk.co.rajdurbar.api.booking;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import uk.co.rajdurbar.api.hours.HoursRepository;
+import uk.co.rajdurbar.api.hours.SpecialHours;
 import uk.co.rajdurbar.api.hours.OpeningHours;
 
 /** Same cases as web/src/lib/booking.test.ts, so the form and the API agree. */
@@ -27,6 +29,11 @@ class BookingRulesTest {
                 case 5, 6 -> new OpeningHours(day, LocalTime.of(17, 0), LocalTime.of(23, 0), 30);
                 default -> new OpeningHours(day, LocalTime.of(17, 30), LocalTime.of(22, 30), 30);
             });
+        }
+
+        @Override
+        public Optional<SpecialHours> special(LocalDate date) {
+            return Optional.empty();
         }
     };
 
