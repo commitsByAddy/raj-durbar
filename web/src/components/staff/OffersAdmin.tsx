@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { formatDate, londonNow } from '../../lib/booking';
-import { ApiError, GENERIC } from '../../lib/staffApi';
+import { ApiError, type FieldErrors } from '../../lib/staffApi';
 import { contentApi, moved, type Offer, type OfferInput, type OfferStyle } from '../../lib/contentApi';
-import { Actions, Field } from './MenuAdmin';
+import { Actions, Field, save } from './MenuAdmin';
 import Modal from './Modal';
 import { useNotice } from './useNotice';
 
@@ -21,6 +21,8 @@ export default function OffersAdmin({ onSignedOut }: Props) {
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [editing, setEditing] = useState<Offer | 'new' | null>(null);
   const [removing, setRemoving] = useState<Offer | null>(null);
+  // True while a move runs. The move buttons wait, so that a move does not use an old order.
+  const [moving, setMoving] = useState(false);
   const { notice, error, say, fail } = useNotice(onSignedOut);
 
   const load = useCallback(async () => {
@@ -37,12 +39,15 @@ export default function OffersAdmin({ onSignedOut }: Props) {
 
   async function reorder(i: number, by: -1 | 1) {
     if (!offers) return;
+    setMoving(true);
     try {
       setOffers(await contentApi.orderOffers(moved(offers, i, by).map((o) => o.id)));
       say(`${offers[i].title}: moved ${by < 0 ? 'up' : 'down'}.`);
     } catch (e) {
       fail(e);
-      load();
+      await load();
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -67,7 +72,15 @@ export default function OffersAdmin({ onSignedOut }: Props) {
       </p>
 
       {offers === null ? (
+        error ? (
+        <p className="staff-empty">
+          <button type="button" className="staff-btn staff-btn--outline" onClick={() => load()}>
+            Try again
+          </button>
+        </p>
+      ) : (
         <p className="staff-wait">Loading offers…</p>
+      )
       ) : offers.length === 0 ? (
         <p className="staff-empty">No offers.</p>
       ) : (
@@ -85,10 +98,10 @@ export default function OffersAdmin({ onSignedOut }: Props) {
                 {o.terms && <p className="staff-muted">Terms: {o.terms}</p>}
               </div>
               <div className="staff-booking__actions">
-                <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${o.title} up`} disabled={i === 0} onClick={() => reorder(i, -1)}>
+                <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${o.title} up`} disabled={moving || i === 0} onClick={() => reorder(i, -1)}>
                   ↑
                 </button>
-                <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${o.title} down`} disabled={i === offers.length - 1} onClick={() => reorder(i, 1)}>
+                <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${o.title} down`} disabled={moving || i === offers.length - 1} onClick={() => reorder(i, 1)}>
                   ↓
                 </button>
                 <button type="button" className="staff-btn staff-btn--outline" onClick={() => setEditing(o)}>
@@ -165,7 +178,7 @@ function OfferEditor({ offer, onClose, onSaved, onSignedOut }: {
     startsOn: offer?.startsOn ?? '',
     endsOn: offer?.endsOn ?? '',
   });
-  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (f: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [f]: e.target.value });
@@ -173,19 +186,10 @@ function OfferEditor({ offer, onClose, onSaved, onSignedOut }: {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setErrors({});
-    setFormError('');
     const input: OfferInput = { ...form };
-    try {
-      const saved = offer ? await contentApi.updateOffer(offer.id, input) : await contentApi.addOffer(input);
-      onSaved(saved, !offer);
-    } catch (err) {
-      const apiErr = err instanceof ApiError ? err : new ApiError(0, GENERIC);
-      if (apiErr.status === 401) onSignedOut(apiErr);
-      else if (Object.keys(apiErr.fieldErrors).length) setErrors(apiErr.fieldErrors);
-      else setFormError(apiErr.message);
-      setBusy(false);
-    }
+    const saved = await save(() => (offer ? contentApi.updateOffer(offer.id, input) : contentApi.addOffer(input)), setErrors, setFormError, onSignedOut);
+    setBusy(false);
+    if (saved) onSaved(saved, !offer);
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiError, staffApi } from '../../lib/staffApi';
 import SignIn from './SignIn';
 import Bookings from './Bookings';
@@ -29,7 +29,8 @@ export default function StaffApp() {
       .catch(() => setState({ kind: 'error' }));
   }, []);
 
-  const signedOut = (e: ApiError) => setState({ kind: 'signedOut', notice: e.message });
+  // Stable: the admin screens load their data again when this function changes.
+  const signedOut = useCallback((e: ApiError) => setState({ kind: 'signedOut', notice: e.message }), []);
 
   async function signOut() {
     try {

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { formatDate, londonNow } from '../../lib/booking';
-import { ApiError, GENERIC } from '../../lib/staffApi';
+import { ApiError, type FieldErrors } from '../../lib/staffApi';
 import { DAY_NAMES, contentApi, type Day, type Special } from '../../lib/contentApi';
-import { Actions, Field } from './MenuAdmin';
+import { Actions, Field, save } from './MenuAdmin';
 import Modal from './Modal';
 import { useNotice } from './useNotice';
 
@@ -19,14 +19,15 @@ export default function HoursAdmin({ onSignedOut }: Props) {
   const [week, setWeek] = useState<Day[] | null>(null);
   const [saved, setSaved] = useState<Day[] | null>(null);
   const [specials, setSpecials] = useState<Special[] | null>(null);
-  const [weekErrors, setWeekErrors] = useState<Partial<Record<string, string>>>({});
+  const [weekErrors, setWeekErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [special, setSpecial] = useState<Special | 'new' | null>(null);
   const [removing, setRemoving] = useState<Special | null>(null);
   const [warning, setWarning] = useState('');
   // Messages about special days show in their panel.
-  const [specialNotice, setSpecialNotice] = useState('');
   const { notice, error, say, fail } = useNotice(onSignedOut);
+  // Messages about special days show in their panel, and go away like the others.
+  const panel = useNotice(onSignedOut);
 
   const load = useCallback(async () => {
     try {
@@ -85,7 +86,15 @@ export default function HoursAdmin({ onSignedOut }: Props) {
       <section aria-labelledby="week-title" className="staff-panel">
         <h2 id="week-title">Every week</h2>
         {week === null ? (
-          <p className="staff-wait">Loading…</p>
+          error ? (
+        <p className="staff-empty">
+          <button type="button" className="staff-btn staff-btn--outline" onClick={() => load()}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p className="staff-wait">Loading…</p>
+      )
         ) : (
           <>
             <table className="staff-hours">
@@ -133,8 +142,9 @@ export default function HoursAdmin({ onSignedOut }: Props) {
                               max={120}
                               step={5}
                               aria-label={`${DAY_NAMES[d]} last orders, minutes before closing`}
-                              value={day.lastOrdersMins ?? 30}
-                              onChange={(e) => setDay(d, { lastOrdersMins: Number(e.target.value) })}
+                              value={day.lastOrdersMins ?? ''}
+                              // Empty is not 0: the API uses 30 minutes when the value is missing.
+                              onChange={(e) => setDay(d, { lastOrdersMins: e.target.value === '' ? null : Number(e.target.value) })}
                             />
                           </td>
                         </>
@@ -175,8 +185,13 @@ export default function HoursAdmin({ onSignedOut }: Props) {
         </div>
         {/* Here, not at the top of the page: staff look at this panel when they save a special day. */}
         <p className="staff-flash" role="status">
-          {specialNotice}
+          {panel.notice}
         </p>
+        {panel.error && (
+          <p className="staff-error" role="alert">
+            {panel.error}
+          </p>
+        )}
         {warning && (
           <p className="staff-notice staff-notice--alert" role="alert">
             {warning}{' '}
@@ -186,7 +201,15 @@ export default function HoursAdmin({ onSignedOut }: Props) {
           </p>
         )}
         {specials === null ? (
-          <p className="staff-wait">Loading…</p>
+          error ? (
+        <p className="staff-empty">
+          <button type="button" className="staff-btn staff-btn--outline" onClick={() => load()}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p className="staff-wait">Loading…</p>
+      )
         ) : specials.length === 0 ? (
           <p className="staff-empty">No special days. The weekly hours apply every day.</p>
         ) : (
@@ -215,10 +238,11 @@ export default function HoursAdmin({ onSignedOut }: Props) {
       {special && (
         <SpecialEditor
           special={special === 'new' ? null : special}
+          taken={(specials ?? []).map((s) => s.date)}
           onClose={() => setSpecial(null)}
           onSaved={async (s, outside) => {
             setSpecial(null);
-            setSpecialNotice(`${formatDate(s.date)}: ${s.closed ? 'closed' : `open ${s.opens} – ${s.closes}`}.`);
+            panel.say(`${formatDate(s.date)}: ${s.closed ? 'closed' : `open ${s.opens} – ${s.closes}`}.`);
             setWarning('');
             if (outside > 0) {
               setWarning(
@@ -245,9 +269,9 @@ export default function HoursAdmin({ onSignedOut }: Props) {
                 setRemoving(null);
                 try {
                   await contentApi.deleteSpecial(r.date);
-                  setSpecialNotice(`${formatDate(r.date)}: usual hours again.`);
+                  panel.say(`${formatDate(r.date)}: usual hours again.`);
                 } catch (e) {
-                  fail(e);
+                  panel.fail(e);
                 }
                 await load();
               }}
@@ -264,8 +288,10 @@ export default function HoursAdmin({ onSignedOut }: Props) {
   );
 }
 
-function SpecialEditor({ special, onClose, onSaved, onSignedOut }: {
+function SpecialEditor({ special, taken, onClose, onSaved, onSignedOut }: {
   special: Special | null;
+  /** The dates that have special hours now. */
+  taken: string[];
   onClose: () => void;
   onSaved: (s: Special, bookingsOutsideHours: number) => void;
   onSignedOut: (e: ApiError) => void;
@@ -279,7 +305,7 @@ function SpecialEditor({ special, onClose, onSaved, onSignedOut }: {
     closes: special?.closes ?? '22:00',
     note: special?.note ?? '',
   });
-  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -289,26 +315,33 @@ function SpecialEditor({ special, onClose, onSaved, onSignedOut }: {
       setErrors({ date: 'Please choose a day.' });
       return;
     }
-    setBusy(true);
-    setErrors({});
-    setFormError('');
-    try {
-      const r = await contentApi.putSpecial(
-        form.date,
-        form.closed ? { closed: true, note: form.note } : { closed: false, opens: form.opens, closes: form.closes, note: form.note },
-      );
-      if (special && special.date !== form.date) {
-        // The date is the key: a new date is a new special day, so remove the old one.
-        await contentApi.deleteSpecial(special.date);
-      }
-      onSaved(r.specialHours, r.bookingsOutsideHours);
-    } catch (err) {
-      const apiErr = err instanceof ApiError ? err : new ApiError(0, GENERIC);
-      if (apiErr.status === 401) onSignedOut(apiErr);
-      else if (Object.keys(apiErr.fieldErrors).length) setErrors(apiErr.fieldErrors);
-      else setFormError(apiErr.message);
-      setBusy(false);
+    if (form.date !== special?.date && taken.includes(form.date)) {
+      // A PUT to that date replaces its special hours. Do not remove them by mistake.
+      setErrors({ date: 'This day has special hours already. Edit that day in the list.' });
+      return;
     }
+    setBusy(true);
+    const r = await save(
+      async () => {
+        const put = await contentApi.putSpecial(
+          form.date,
+          form.closed ? { closed: true, note: form.note } : { closed: false, opens: form.opens, closes: form.closes, note: form.note },
+        );
+        if (special && special.date !== form.date) {
+          // The date is the key: a new date is a new special day, so remove the old one.
+          // A 404 means that the old day is gone already, which is the result we want.
+          await contentApi.deleteSpecial(special.date).catch((err) => {
+            if (!(err instanceof ApiError && err.status === 404)) throw err;
+          });
+        }
+        return put;
+      },
+      setErrors,
+      setFormError,
+      onSignedOut,
+    );
+    setBusy(false);
+    if (r) onSaved(r.specialHours, r.bookingsOutsideHours);
   }
 
   return (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { ApiError, GENERIC } from '../../lib/staffApi';
+import { ApiError, GENERIC, type FieldErrors } from '../../lib/staffApi';
 import {
   SPICE_LABEL,
   contentApi,
@@ -28,6 +28,8 @@ export default function MenuAdmin({ onSignedOut }: Props) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<{ kind: 'section'; section: MenuSection } | { kind: 'item'; item: MenuItem } | null>(null);
+  // True while a change runs. The move buttons wait, so that a move does not use an old order.
+  const [busy, setBusy] = useState(false);
   const { notice, error, say, fail } = useNotice(onSignedOut);
 
   const load = useCallback(async () => {
@@ -44,6 +46,7 @@ export default function MenuAdmin({ onSignedOut }: Props) {
 
   /** Runs a change, shows the result, and loads the menu again on failure. */
   async function run(change: () => Promise<unknown>, done: string) {
+    setBusy(true);
     try {
       await change();
       say(done);
@@ -51,6 +54,8 @@ export default function MenuAdmin({ onSignedOut }: Props) {
     } catch (e) {
       await load();
       fail(e);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -104,7 +109,15 @@ export default function MenuAdmin({ onSignedOut }: Props) {
       </label>
 
       {sections === null ? (
+        error ? (
+        <p className="staff-empty">
+          <button type="button" className="staff-btn staff-btn--outline" onClick={() => load()}>
+            Try again
+          </button>
+        </p>
+      ) : (
         <p className="staff-wait">Loading the menu…</p>
+      )
       ) : (
         shown.map((s, si) =>
           q && s.items.length === 0 ? null : (
@@ -120,11 +133,11 @@ export default function MenuAdmin({ onSignedOut }: Props) {
                 <div className="staff-booking__actions">
                   {!q && (
                     <>
-                      <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${s.name} up`} disabled={si === 0}
+                      <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${s.name} up`} disabled={busy || si === 0}
                         onClick={() => run(() => contentApi.orderSections(moved(sections, si, -1).map((x) => x.id)), `${s.name}: moved up.`)}>
                         ↑
                       </button>
-                      <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${s.name} down`} disabled={si === sections.length - 1}
+                      <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${s.name} down`} disabled={busy || si === sections.length - 1}
                         onClick={() => run(() => contentApi.orderSections(moved(sections, si, 1).map((x) => x.id)), `${s.name}: moved down.`)}>
                         ↓
                       </button>
@@ -163,11 +176,11 @@ export default function MenuAdmin({ onSignedOut }: Props) {
                       <div className="staff-booking__actions">
                         {!q && (
                           <>
-                            <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${item.name} up`} disabled={ii === 0}
+                            <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${item.name} up`} disabled={busy || ii === 0}
                               onClick={() => run(() => contentApi.orderItems(s.id, moved(sections[si].items, ii, -1).map((x) => x.id)), `${item.name}: moved up.`)}>
                               ↑
                             </button>
-                            <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${item.name} down`} disabled={ii === sections[si].items.length - 1}
+                            <button type="button" className="staff-btn staff-btn--ghost" aria-label={`Move ${item.name} down`} disabled={busy || ii === sections[si].items.length - 1}
                               onClick={() => run(() => contentApi.orderItems(s.id, moved(sections[si].items, ii, 1).map((x) => x.id)), `${item.name}: moved down.`)}>
                               ↓
                             </button>
@@ -254,10 +267,10 @@ export default function MenuAdmin({ onSignedOut }: Props) {
   );
 }
 
-type FormErrors = Partial<Record<string, string>>;
+type FormErrors = FieldErrors;
 
 /** Shared save logic: field errors go next to the fields, other errors above the buttons. */
-async function save<T>(
+export async function save<T>(
   action: () => Promise<T>,
   setErrors: (e: FormErrors) => void,
   setFormError: (s: string) => void,
