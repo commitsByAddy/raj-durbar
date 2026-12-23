@@ -388,6 +388,25 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void staffBookingWithAnEmailSendsTheConfirmation() throws Exception {
+        String token = signIn();
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-18","time":"19:00","partySize":4,"name":"Lee Chan",
+                 "phone":"07700 900555","email":"lee@example.com"}""")
+                .andExpect(status().isCreated());
+        // The same day, by phone and with no email: nothing to send.
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-18","time":"20:00","partySize":2,"name":"No Email","phone":"07700 900556"}""")
+                .andExpect(status().isCreated());
+
+        outboxSender.sendDue();
+
+        assertThat(sentAbout("Friday 18 December")).containsExactly("Your table is booked: Friday 18 December, 7pm");
+        assertThat(RecordedEmails.SENT).anyMatch(e -> e.to().equals("lee@example.com")
+                && e.body().contains("A table for 4") && e.html() != null);
+    }
+
+    @Test
     void staffConfirmEditAndCancelAnOnlineRequest() throws Exception {
         String token = signIn();
         String id = onlineBooking("2026-12-11");

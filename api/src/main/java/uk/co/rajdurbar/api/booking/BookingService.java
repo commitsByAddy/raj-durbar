@@ -33,10 +33,17 @@ public class BookingService {
         return id;
     }
 
-    /** A phone or walk-in booking: saved CONFIRMED. No email; the guest is talking to staff. */
+    /**
+     * A phone or walk-in booking: saved CONFIRMED. If staff typed an email
+     * address, the guest gets the "confirmed" email, so they have the details
+     * in writing. With no address, nothing is sent.
+     */
     @Transactional
     public UUID createStaff(StaffBookingRules.Valid b) {
-        return bookings.insertStaff(b);
+        UUID id = bookings.insertStaff(b);
+        queue(id, b.email(), BookingEmails.confirmed(
+                new BookingEmails.Details(b.name(), b.date(), b.time(), b.partySize()), null));
+        return id;
     }
 
     /**
