@@ -46,7 +46,7 @@ class StaffBookingControllerTest {
         bookings = mock(BookingRepository.class);
         outbox = mock(OutboxRepository.class);
         StaffBookingController controller = new StaffBookingController(mock(StaffBookingRules.class), bookings,
-                new BookingService(bookings, outbox), Clock.systemUTC());
+                new BookingService(bookings, outbox, Clock.systemUTC()), Clock.systemUTC());
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new ApiErrors()).build();
     }
 

@@ -1,5 +1,7 @@
 package uk.co.rajdurbar.api.booking;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -18,10 +20,12 @@ public class BookingService {
 
     private final BookingRepository bookings;
     private final OutboxRepository outbox;
+    private final Clock clock;
 
-    public BookingService(BookingRepository bookings, OutboxRepository outbox) {
+    public BookingService(BookingRepository bookings, OutboxRepository outbox, Clock clock) {
         this.bookings = bookings;
         this.outbox = outbox;
+        this.clock = clock;
     }
 
     /** An online request: saved PENDING, "request received" email queued. */
@@ -36,13 +40,15 @@ public class BookingService {
     /**
      * A phone or walk-in booking: saved CONFIRMED. If staff typed an email
      * address, the guest gets the "confirmed" email, so they have the details
-     * in writing. With no address, nothing is sent.
+     * in writing. With no address, nothing is sent. A booking whose time has
+     * passed (a walk-in that staff record after the guest sits down) gets no email.
      */
     @Transactional
     public UUID createStaff(StaffBookingRules.Valid b) {
         UUID id = bookings.insertStaff(b);
-        queue(id, b.email(), BookingEmails.confirmed(
-                new BookingEmails.Details(b.name(), b.date(), b.time(), b.partySize()), null));
+        if (stillToCome(b)) {
+            queue(id, b.email(), BookingEmails.confirmed(details(b), null));
+        }
         return id;
     }
 
@@ -79,11 +85,27 @@ public class BookingService {
         boolean moved = !b.date().equals(stored.bookingDate()) || !b.time().equals(stored.bookingTime())
                 || b.partySize() != stored.partySize();
         if (moved && next.editable()) {
-            queue(stored.id(), b.email(), BookingEmails.changed(
-                    new BookingEmails.Details(b.name(), b.date(), b.time(), b.partySize()),
-                    next == BookingStatus.CONFIRMED));
+            queue(stored.id(), b.email(), BookingEmails.changed(details(b), next == BookingStatus.CONFIRMED));
+        } else if (next == BookingStatus.CONFIRMED && isBlank(stored.guestEmail()) && !isBlank(b.email())
+                && stillToCome(b)) {
+            // Staff added an email address to a confirmed phone booking: send the
+            // written confirmation now, as for a new staff booking.
+            queue(stored.id(), b.email(), BookingEmails.confirmed(details(b), null));
         }
         return true;
+    }
+
+    private boolean stillToCome(StaffBookingRules.Valid b) {
+        return LocalDateTime.of(b.date(), b.time()).isAfter(LocalDateTime.now(clock));
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    /** What the guest booked, for the email. */
+    private static BookingEmails.Details details(StaffBookingRules.Valid b) {
+        return new BookingEmails.Details(b.name(), b.date(), b.time(), b.partySize());
     }
 
     /** The details exactly as stored, for a status-only change. */

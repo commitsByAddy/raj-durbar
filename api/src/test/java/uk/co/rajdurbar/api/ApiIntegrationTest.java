@@ -407,6 +407,24 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void staffAddingAnEmailToAPhoneBookingSendsTheConfirmation() throws Exception {
+        String token = signIn();
+        // A phone booking with no email, then staff add the address.
+        String json = staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-19","time":"18:00","partySize":3,"name":"Ravi Shah","phone":"07700 900558"}""")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = json.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        staff(patch("/api/staff/bookings/" + id), token, """
+                {"email":"ravi@example.com"}""")
+                .andExpect(status().isOk());
+
+        outboxSender.sendDue();
+
+        assertThat(sentAbout("Saturday 19 December")).containsExactly("Your table is booked: Saturday 19 December, 6pm");
+    }
+
+    @Test
     void staffConfirmEditAndCancelAnOnlineRequest() throws Exception {
         String token = signIn();
         String id = onlineBooking("2026-12-11");

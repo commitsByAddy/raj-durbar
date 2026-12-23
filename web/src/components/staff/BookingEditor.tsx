@@ -76,7 +76,7 @@ export default function BookingEditor({ editor, today, onClose, onSaved, onFaile
 
   const changesWhen =
     !adding &&
-    editor.booking.email &&
+    !!form.email.trim() &&
     (form.date !== start.date || form.time !== start.time || form.partySize !== start.partySize);
 
   const field = (f: keyof Form, label: string, input: ReactNode, hint?: string) => (

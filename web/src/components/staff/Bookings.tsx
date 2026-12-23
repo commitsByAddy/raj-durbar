@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate, londonNow } from '../../lib/booking';
+
+/** "19:30" → 1170 */
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
 import {
   ApiError,
   GENERIC,
@@ -307,7 +313,10 @@ export default function Bookings({ onSignedOut }: Props) {
           onClose={() => setEditor(null)}
           onSaved={(b, added) => {
             setEditor(null);
-            replace(b, `${b.name ?? 'Booking'}: ${added ? 'added' : 'saved'}.`);
+            // The API emails a new booking only if it has an address and its time is still to come.
+            const now = londonNow();
+            const toCome = b.date > now.date || (b.date === now.date && toMinutes(b.time) > now.minutes);
+            replace(b, `${b.name ?? 'Booking'}: ${added ? 'added' : 'saved'}.${added && b.email && toCome ? ' We emailed the guest.' : ''}`);
             if (added) setDay(b.date);
           }}
           onFailed={(e) => {
