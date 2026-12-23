@@ -47,9 +47,10 @@ export class ApiError extends Error {
   }
 }
 
-export const GENERIC ='Something went wrong. Please try again.';
+export const GENERIC = 'Something went wrong. Please try again.';
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** One call to the staff API. Throws ApiError with a message for staff. */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -77,7 +78,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     res.status === 401 && path !== '/api/staff/login'
       ? 'You were signed out. Please sign in again.'
       : res.status === 404
-        ? "We couldn't find that booking. Please refresh."
+        ? (problem.detail ?? "We couldn't find that. Please refresh.")
         : (problem.detail ?? GENERIC);
   throw new ApiError(res.status, message, problem.errors ?? {});
 }
