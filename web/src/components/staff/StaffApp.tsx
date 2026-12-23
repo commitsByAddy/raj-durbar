@@ -2,13 +2,25 @@ import { useEffect, useState } from 'react';
 import { ApiError, staffApi } from '../../lib/staffApi';
 import SignIn from './SignIn';
 import Bookings from './Bookings';
+import MenuAdmin from './MenuAdmin';
+import HoursAdmin from './HoursAdmin';
+import OffersAdmin from './OffersAdmin';
 import './Staff.css';
 
 type State = { kind: 'checking' } | { kind: 'signedOut'; notice?: string } | { kind: 'signedIn' } | { kind: 'error' };
 
-/** The staff area (requirements.md 2.4): the sign-in form, or the bookings when signed in. */
+type Tab = 'bookings' | 'menu' | 'hours' | 'offers';
+const TABS: [Tab, string][] = [
+  ['bookings', 'Bookings'],
+  ['menu', 'Menu'],
+  ['hours', 'Opening hours'],
+  ['offers', 'Offers'],
+];
+
+/** The staff area (requirements.md 2.4): the sign-in form, or bookings and content admin when signed in. */
 export default function StaffApp() {
   const [state, setState] = useState<State>({ kind: 'checking' });
+  const [tab, setTab] = useState<Tab>('bookings');
 
   useEffect(() => {
     staffApi
@@ -16,6 +28,8 @@ export default function StaffApp() {
       .then((ok) => setState(ok ? { kind: 'signedIn' } : { kind: 'signedOut' }))
       .catch(() => setState({ kind: 'error' }));
   }, []);
+
+  const signedOut = (e: ApiError) => setState({ kind: 'signedOut', notice: e.message });
 
   async function signOut() {
     try {
@@ -33,7 +47,7 @@ export default function StaffApp() {
           <span className="staff-logo">
             Raj <em>Durbar</em>
           </span>
-          <span className="staff-tag">Staff · Bookings</span>
+          <span className="staff-tag">Staff</span>
         </div>
         {state.kind === 'signedIn' && (
           <button type="button" className="staff-link" onClick={signOut}>
@@ -52,9 +66,19 @@ export default function StaffApp() {
         <SignIn notice={state.notice} onSignedIn={() => setState({ kind: 'signedIn' })} />
       )}
       {state.kind === 'signedIn' && (
-        <Bookings
-          onSignedOut={(e: ApiError) => setState({ kind: 'signedOut', notice: e.message })}
-        />
+        <>
+          <nav className="staff-tabs" aria-label="Staff area">
+            {TABS.map(([t, label]) => (
+              <button key={t} type="button" className={`staff-tab${tab === t ? ' is-current' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          {tab === 'bookings' && <Bookings onSignedOut={signedOut} />}
+          {tab === 'menu' && <MenuAdmin onSignedOut={signedOut} />}
+          {tab === 'hours' && <HoursAdmin onSignedOut={signedOut} />}
+          {tab === 'offers' && <OffersAdmin onSignedOut={signedOut} />}
+        </>
       )}
 
       <footer className="staff-foot">Staff only · Raj Durbar</footer>
