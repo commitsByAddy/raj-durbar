@@ -77,13 +77,16 @@ public class MenuRepository {
                 .update();
     }
 
-    public int countItems(UUID sectionId) {
-        return jdbc.sql("select count(*) from menu_item where section_id = ?").param(sectionId)
-                .query(Integer.class).single();
-    }
-
-    public void deleteSection(UUID id) {
-        jdbc.sql("delete from menu_section where id = ?").param(id).update();
+    /**
+     * Deletes the section only if it has no dishes, in one statement, so a dish
+     * that another device adds at the same time is never deleted with it.
+     * False if the section has dishes.
+     */
+    public boolean deleteSectionIfEmpty(UUID id) {
+        return jdbc.sql("""
+                delete from menu_section s
+                where s.id = :id and not exists (select 1 from menu_item i where i.section_id = :id)""")
+                .param("id", id).update() > 0;
     }
 
     /** New dishes go at the end of their section. */

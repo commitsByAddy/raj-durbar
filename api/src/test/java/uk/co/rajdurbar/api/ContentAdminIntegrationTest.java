@@ -221,6 +221,17 @@ class ContentAdminIntegrationTest {
                 .andExpect(jsonPath("$.specialHours[0].note", is("Christmas Day")))
                 .andExpect(jsonPath("$.specialHours[1].closes", is("23:59")));
 
+        // A booking made before the day is closed: staff see it in the answer, and can still edit it.
+        staff(put("/api/staff/special-hours/2026-12-24"), token, "{\"closed\":false,\"opens\":\"17:00\",\"closes\":\"22:00\"}")
+                .andExpect(jsonPath("$.bookingsOutsideHours", is(0)));
+        String eve = id(staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-24","time":"19:00","partySize":2,"name":"Eve Guest","phone":"07700 900203"}""")
+                .andExpect(status().isCreated()), "$.booking.id");
+        staff(put("/api/staff/special-hours/2026-12-24"), token, "{\"closed\":true}")
+                .andExpect(jsonPath("$.bookingsOutsideHours", is(1)));
+        staff(patch("/api/staff/bookings/" + eve), token, "{\"notes\":\"Called to say we are closed\"}")
+                .andExpect(status().isOk());
+
         // Christmas Day (a Friday, usually open) refuses bookings; New Year's Eve takes them late.
         staff(post("/api/staff/bookings"), token, """
                 {"date":"2026-12-25","time":"19:00","partySize":2,"name":"Xmas Guest","phone":"07700 900201"}""")

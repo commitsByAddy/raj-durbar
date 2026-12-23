@@ -88,6 +88,16 @@ class StaffBookingRulesTest {
     }
 
     @Test
+    void aBookingOnADayClosedLaterCanStillBeEdited() {
+        LocalDate christmas = LocalDate.of(2026, 12, 25);
+        // Same day and time as stored: no hours check, so the notes can change.
+        assertThat(RULES.check(phone("2026-12-25", "19:00", 4), christmas, LocalTime.of(19, 0)).ok()).isTrue();
+        // A new time on the closed day is still refused.
+        assertThat(RULES.check(phone("2026-12-25", "20:00", 4), christmas, LocalTime.of(19, 0)).errors())
+                .containsEntry("date", "We're closed that day.");
+    }
+
+    @Test
     void takesLargePartiesUpToFifty() {
         assertThat(RULES.check(phone("2026-12-05", "19:00", 20), null).ok()).isTrue();
         assertThat(RULES.check(phone("2026-12-05", "19:00", 50), null).ok()).isTrue();

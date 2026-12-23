@@ -42,15 +42,14 @@ public class HoursRepository {
      */
     public Optional<OpeningHours> forDate(LocalDate date) {
         int dayNumber = OpeningHours.dayNumber(date.getDayOfWeek());
-        Optional<OpeningHours> weekly = forDay(dayNumber);
         Optional<SpecialHours> special = special(date);
         if (special.isEmpty()) {
-            return weekly;
+            return forDay(dayNumber);
         }
         if (special.get().closed()) {
             return Optional.empty();
         }
-        int lastOrders = weekly.map(OpeningHours::lastOrdersMins).orElse(30);
+        int lastOrders = forDay(dayNumber).map(OpeningHours::lastOrdersMins).orElse(30);
         return Optional.of(new OpeningHours(dayNumber, special.get().opens(), special.get().closes(), lastOrders));
     }
 

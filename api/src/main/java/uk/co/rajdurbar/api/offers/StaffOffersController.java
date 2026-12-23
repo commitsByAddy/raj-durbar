@@ -3,8 +3,6 @@ package uk.co.rajdurbar.api.offers;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.web.Ids;
 import uk.co.rajdurbar.api.web.Problems;
 import uk.co.rajdurbar.api.web.Text;
 
@@ -90,7 +89,7 @@ public class StaffOffersController {
     /** 200 with the offer; 404 unknown. */
     @PatchMapping(PATH + "/{id}")
     public ResponseEntity<?> update(@PathVariable String id, @RequestBody OfferRequest r) {
-        Optional<OfferRepository.Row> found = parse(id).flatMap(offers::find);
+        Optional<OfferRepository.Row> found = Ids.parse(id).flatMap(offers::find);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that offer. Please refresh.");
         }
@@ -107,7 +106,7 @@ public class StaffOffersController {
     /** 204; 404 unknown. */
     @DeleteMapping(PATH + "/{id}")
     public ResponseEntity<?> delete(@PathVariable String id) {
-        Optional<OfferRepository.Row> found = parse(id).flatMap(offers::find);
+        Optional<OfferRepository.Row> found = Ids.parse(id).flatMap(offers::find);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that offer. Please refresh.");
         }
@@ -120,12 +119,8 @@ public class StaffOffersController {
     @PostMapping(PATH + ":reorder")
     public ResponseEntity<?> reorder(@RequestBody Order body) {
         List<UUID> current = offers.all().stream().map(OfferRepository.Row::id).toList();
-        List<UUID> ids = new ArrayList<>();
-        for (String s : body == null || body.ids() == null ? List.<String>of() : body.ids()) {
-            parse(s).ifPresent(ids::add);
-        }
-        if (ids.size() != current.size() || !new HashSet<>(ids).equals(new HashSet<>(current))
-                || new HashSet<>(ids).size() != ids.size()) {
+        List<UUID> ids = Ids.newOrder(body == null ? null : body.ids(), current);
+        if (ids == null) {
             return Problems.changedElsewhere("The offers were just changed on another device. Please refresh and try again.");
         }
         offers.order(ids);
@@ -171,14 +166,6 @@ public class StaffOffersController {
         } catch (DateTimeParseException e) {
             errors.put(field, "Please choose a date.");
             return current;
-        }
-    }
-
-    private static Optional<UUID> parse(String id) {
-        try {
-            return id == null ? Optional.empty() : Optional.of(UUID.fromString(id.strip()));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
         }
     }
 
@@ -235,7 +222,7 @@ public class StaffOffersController {
         @Transactional
         public void order(List<UUID> ids) {
             for (int i = 0; i < ids.size(); i++) {
-                jdbc.sql("update offer set sort_order = ? where id = ?").params(i, ids.get(i)).update();
+                jdbc.sql("update offer set sort_order = ? where id = ?").params(i + 1, ids.get(i)).update();
             }
         }
     }

@@ -15,6 +15,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,9 @@ import uk.co.rajdurbar.api.web.Problems;
 /**
  * Staff edit the opening hours (requirements.md 2.4). Signed-in staff only
  * ({@code StaffWebConfig} covers {@code /api/staff/**}). Times are "HH:mm", UK time.
- * The public site and the booking rules read the same tables, so a change shows at once.
+ * The public API and the booking rules read the same tables, so a change applies at once.
+ * (The website booking form still has its own copy of the hours in web/src/data/site.ts
+ * until it reads /api/public/hours and /api/public/special-hours.)
  */
 @RestController
 public class StaffHoursController {
@@ -39,10 +42,12 @@ public class StaffHoursController {
     static final int MAX_NOTE = 200;
 
     private final HoursRepository hours;
+    private final JdbcClient jdbc;
     private final Clock clock;
 
-    public StaffHoursController(HoursRepository hours, Clock clock) {
+    public StaffHoursController(HoursRepository hours, JdbcClient jdbc, Clock clock) {
         this.hours = hours;
+        this.jdbc = jdbc;
         this.clock = clock;
     }
 
@@ -55,7 +60,10 @@ public class StaffHoursController {
 
     public record Week(List<Day> days) {}
 
-    /** {@code closed} true: closed all day, and the times are left out. */
+    /**
+     * {@code closed} true: closed all day, and the times are left out. When
+     * {@code closed} is missing, the day is closed only if both times are missing.
+     */
     public record SpecialRequest(Boolean closed, String opens, String closes, String note) {}
 
     public record Special(String date, boolean closed, String opens, String closes, String note) {
@@ -144,7 +152,10 @@ public class StaffHoursController {
         } else if (day.isBefore(today) || day.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
             errors.put("date", "Choose a day from today to a year ahead.");
         }
-        boolean closed = body == null || !Boolean.FALSE.equals(body.closed());
+        // A body with times but no "closed" is an open day. Do not close the restaurant by mistake.
+        boolean closed = body == null || (body.closed() == null
+                ? body.opens() == null && body.closes() == null
+                : body.closed());
         LocalTime opens = null;
         LocalTime closes = null;
         if (!closed) {
@@ -169,7 +180,17 @@ public class StaffHoursController {
         SpecialHours h = new SpecialHours(day, opens, closes, note);
         hours.putSpecial(h);
         log.info("Special hours set for {}: {}", day, closed ? "closed" : opens + "-" + closes);
-        return ResponseEntity.ok(Map.of("specialHours", Special.of(h)));
+        // Staff must know about guests who already booked that day: the
+        // bookings stay, and nobody tells the guests automatically.
+        int booked = jdbc.sql("""
+                select count(*) from booking
+                where booking_date = :day and status in ('PENDING', 'CONFIRMED')
+                  and (:closed or booking_time < :opens or booking_time >= :closes)""")
+                .param("day", day).param("closed", closed)
+                .param("opens", closed ? java.time.LocalTime.MIDNIGHT : opens)
+                .param("closes", closed ? java.time.LocalTime.MIDNIGHT : closes)
+                .query(Integer.class).single();
+        return ResponseEntity.ok(Map.of("specialHours", Special.of(h), "bookingsOutsideHours", booked));
     }
 
     /** 204, or 404 if the date has no special hours. */

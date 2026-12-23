@@ -3,7 +3,6 @@ package uk.co.rajdurbar.api.menu;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.web.Ids;
 import uk.co.rajdurbar.api.web.Problems;
 import uk.co.rajdurbar.api.web.Text;
 
@@ -106,7 +106,7 @@ public class StaffMenuController {
     /** 200 with the section; 404 unknown. The slug (the page anchor) stays the same. */
     @PatchMapping(SECTIONS + "/{id}")
     public ResponseEntity<?> updateSection(@PathVariable String id, @RequestBody SectionRequest r) {
-        Optional<MenuRepository.SectionRow> found = parse(id).flatMap(menu::section);
+        Optional<MenuRepository.SectionRow> found = Ids.parse(id).flatMap(menu::section);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that menu section. Please refresh.");
         }
@@ -127,14 +127,13 @@ public class StaffMenuController {
     /** 204. Only an empty section can be deleted, so dishes are never lost by mistake. */
     @DeleteMapping(SECTIONS + "/{id}")
     public ResponseEntity<?> deleteSection(@PathVariable String id) {
-        Optional<MenuRepository.SectionRow> found = parse(id).flatMap(menu::section);
+        Optional<MenuRepository.SectionRow> found = Ids.parse(id).flatMap(menu::section);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that menu section. Please refresh.");
         }
-        if (menu.countItems(found.get().id()) > 0) {
+        if (!menu.deleteSectionIfEmpty(found.get().id())) {
             return Problems.notAllowedNow("section", "Move or delete the dishes in this section first.");
         }
-        menu.deleteSection(found.get().id());
         log.info("Menu section {} deleted", found.get().id());
         return ResponseEntity.noContent().build();
     }
@@ -143,7 +142,7 @@ public class StaffMenuController {
     @PostMapping(SECTIONS + ":reorder")
     public ResponseEntity<?> orderSections(@RequestBody Order body) {
         List<UUID> current = menu.sections().stream().map(MenuRepository.SectionRow::id).toList();
-        List<UUID> ids = sameSet(body == null ? null : body.ids(), current);
+        List<UUID> ids = Ids.newOrder(body == null ? null : body.ids(), current);
         if (ids == null) {
             return Problems.changedElsewhere("The menu was just changed on another device. Please refresh and try again.");
         }
@@ -168,7 +167,7 @@ public class StaffMenuController {
     /** 200 with the dish; 404 unknown. A dish moved to another section goes to its end. */
     @PatchMapping(ITEMS + "/{id}")
     public ResponseEntity<?> updateItem(@PathVariable String id, @RequestBody ItemRequest r) {
-        Optional<MenuRepository.ItemRow> found = parse(id).flatMap(menu::item);
+        Optional<MenuRepository.ItemRow> found = Ids.parse(id).flatMap(menu::item);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that dish. Please refresh.");
         }
@@ -185,7 +184,7 @@ public class StaffMenuController {
     /** 204; 404 unknown. To take a dish off the menu for a while, set {@code visible} to false instead. */
     @DeleteMapping(ITEMS + "/{id}")
     public ResponseEntity<?> deleteItem(@PathVariable String id) {
-        Optional<MenuRepository.ItemRow> found = parse(id).flatMap(menu::item);
+        Optional<MenuRepository.ItemRow> found = Ids.parse(id).flatMap(menu::item);
         if (found.isEmpty()) {
             return Problems.notFound("We couldn't find that dish. Please refresh.");
         }
@@ -197,13 +196,13 @@ public class StaffMenuController {
     /** Puts the dishes of one section in the order of {@code ids}, which has each of them once. 200 with the section. */
     @PostMapping(ITEMS + ":reorder")
     public ResponseEntity<?> orderItems(@RequestBody ItemOrder body) {
-        Optional<MenuRepository.SectionRow> section = parse(body == null ? null : body.sectionId()).flatMap(menu::section);
+        Optional<MenuRepository.SectionRow> section = Ids.parse(body == null ? null : body.sectionId()).flatMap(menu::section);
         if (section.isEmpty()) {
             return Problems.notFound("We couldn't find that menu section. Please refresh.");
         }
         List<UUID> current = menu.items().stream().filter(i -> i.sectionId().equals(section.get().id()))
                 .map(MenuRepository.ItemRow::id).toList();
-        List<UUID> ids = sameSet(body.ids(), current);
+        List<UUID> ids = Ids.newOrder(body.ids(), current);
         if (ids == null) {
             return Problems.changedElsewhere("The menu was just changed on another device. Please refresh and try again.");
         }
@@ -216,7 +215,7 @@ public class StaffMenuController {
         boolean adding = stored == null;
         UUID sectionId = adding ? null : stored.sectionId();
         if (r.sectionId() != null || adding) {
-            Optional<MenuRepository.SectionRow> section = parse(r.sectionId()).flatMap(menu::section);
+            Optional<MenuRepository.SectionRow> section = Ids.parse(r.sectionId()).flatMap(menu::section);
             if (section.isEmpty()) {
                 errors.put("sectionId", "Please choose a section.");
             } else {
@@ -273,30 +272,6 @@ public class StaffMenuController {
         return slug;
     }
 
-    /** {@code ids} as UUIDs if they are exactly {@code current} in some order, otherwise null. */
-    private static List<UUID> sameSet(List<String> ids, List<UUID> current) {
-        if (ids == null || ids.size() != current.size()) {
-            return null;
-        }
-        List<UUID> out = new ArrayList<>();
-        for (String s : ids) {
-            Optional<UUID> id = parse(s);
-            if (id.isEmpty()) {
-                return null;
-            }
-            out.add(id.get());
-        }
-        return new HashSet<>(out).equals(new HashSet<>(current)) && new HashSet<>(out).size() == out.size() ? out : null;
-    }
-
-    static Optional<UUID> parse(String id) {
-        try {
-            return id == null ? Optional.empty() : Optional.of(UUID.fromString(id.strip()));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
-    }
-
     /** Spice as the database stores it ("Very hot") and as the API sends it (VERY_HOT). */
     static final class Spice {
         private Spice() {}
@@ -320,7 +295,7 @@ public class StaffMenuController {
         private Price() {}
 
         static BigDecimal parse(String s) {
-            String t = s.strip().replace("£", "");
+            String t = s.replace("£", "").strip();
             if (!t.matches("\\d{1,4}(\\.\\d{1,2})?")) {
                 return null;
             }

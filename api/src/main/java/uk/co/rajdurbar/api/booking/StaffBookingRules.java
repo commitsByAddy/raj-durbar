@@ -51,6 +51,16 @@ public class StaffBookingRules {
      *     so staff can still fix the notes on last night's booking
      */
     public Result check(StaffBookingRequest b, LocalDate storedDate) {
+        return check(b, storedDate, null);
+    }
+
+    /**
+     * As {@link #check(StaffBookingRequest, LocalDate)}. When the date and the
+     * time are the same as {@code storedDate} and {@code storedTime}, the opening
+     * hours are not checked: staff can still edit the notes or table of a booking
+     * on a day that was closed after the booking was made.
+     */
+    public Result check(StaffBookingRequest b, LocalDate storedDate, LocalTime storedTime) {
         Map<String, String> errors = new LinkedHashMap<>();
 
         LocalDate date = parseDate(b.date());
@@ -64,7 +74,7 @@ public class StaffBookingRules {
         LocalTime time = parseTime(b.time());
         if (time == null) {
             errors.put("time", "Please choose a time.");
-        } else if (date != null) {
+        } else if (date != null && !(date.equals(storedDate) && time.equals(storedTime))) {
             Optional<OpeningHours> day = hours.forDate(date);
             if (day.isEmpty()) {
                 errors.put("date", "We're closed that day.");
