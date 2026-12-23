@@ -76,7 +76,7 @@ export default function BookingEditor({ editor, today, onClose, onSaved, onFaile
 
   const changesWhen =
     !adding &&
-    editor.booking.email &&
+    !!form.email.trim() &&
     (form.date !== start.date || form.time !== start.time || form.partySize !== start.partySize);
 
   const field = (f: keyof Form, label: string, input: ReactNode, hint?: string) => (
@@ -102,7 +102,7 @@ export default function BookingEditor({ editor, today, onClose, onSaved, onFaile
   return (
     <Modal title={adding ? 'Add a booking' : 'Edit booking'} onClose={onClose} wide>
       <form onSubmit={save} noValidate className="staff-form">
-        {adding && <p className="staff-muted">For phone and walk-in bookings. They are saved as confirmed, with no email.</p>}
+        {adding && <p className="staff-muted">For phone and walk-in bookings. They are saved as confirmed. If you add an email address, we email the guest the confirmation.</p>}
         <div className="staff-row">
           {field('date', 'Day', <input type="date" min={today} value={form.date} onChange={set('date')} {...a11y('date')} />)}
           {field('time', 'Time', <input type="time" step={900} value={form.time} onChange={set('time')} {...a11y('time')} />)}

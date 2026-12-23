@@ -127,7 +127,7 @@ describe('StaffApp', () => {
         tries++;
         return tries === 1
           ? { status: 400, body: { detail: 'Please check the highlighted fields.', errors: { time: 'Please choose a time.' } } }
-          : { status: 201, body: { booking: booking({ name: 'Walk In', source: 'STAFF', time: '18:30' }) } };
+          : { status: 201, body: { booking: booking({ name: 'Walk In', email: null, source: 'STAFF', time: '18:30' }) } };
       }
       return { status: 404 };
     });

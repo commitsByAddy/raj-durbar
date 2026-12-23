@@ -388,6 +388,43 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void staffBookingWithAnEmailSendsTheConfirmation() throws Exception {
+        String token = signIn();
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-18","time":"19:00","partySize":4,"name":"Lee Chan",
+                 "phone":"07700 900555","email":"lee@example.com"}""")
+                .andExpect(status().isCreated());
+        // The same day, by phone and with no email: nothing to send.
+        staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-18","time":"20:00","partySize":2,"name":"No Email","phone":"07700 900556"}""")
+                .andExpect(status().isCreated());
+
+        outboxSender.sendDue();
+
+        assertThat(sentAbout("Friday 18 December")).containsExactly("Your table is booked: Friday 18 December, 7pm");
+        assertThat(RecordedEmails.SENT).anyMatch(e -> e.to().equals("lee@example.com")
+                && e.body().contains("A table for 4") && e.html() != null);
+    }
+
+    @Test
+    void staffAddingAnEmailToAPhoneBookingSendsTheConfirmation() throws Exception {
+        String token = signIn();
+        // A phone booking with no email, then staff add the address.
+        String json = staff(post("/api/staff/bookings"), token, """
+                {"date":"2026-12-19","time":"18:00","partySize":3,"name":"Ravi Shah","phone":"07700 900558"}""")
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = json.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        staff(patch("/api/staff/bookings/" + id), token, """
+                {"email":"ravi@example.com"}""")
+                .andExpect(status().isOk());
+
+        outboxSender.sendDue();
+
+        assertThat(sentAbout("Saturday 19 December")).containsExactly("Your table is booked: Saturday 19 December, 6pm");
+    }
+
+    @Test
     void staffConfirmEditAndCancelAnOnlineRequest() throws Exception {
         String token = signIn();
         String id = onlineBooking("2026-12-11");

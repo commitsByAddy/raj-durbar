@@ -93,6 +93,7 @@ Booking states: `PENDING → CONFIRMED | DECLINED`, and staff can set `CANCELLED
 | Request submitted | Email "request received" | Appears on staff screen |
 | Confirmed / declined | Email | — |
 | Staff edits time/party | Email with new details | — |
+| Staff adds a booking with an email address | Email "confirmed" | — |
 
 - Emails are sent via SES from **`info@rajdurbar.co.uk`** (the existing M365 mailbox), so guest
   replies land in that inbox. SES only sends; receiving stays with M365.
