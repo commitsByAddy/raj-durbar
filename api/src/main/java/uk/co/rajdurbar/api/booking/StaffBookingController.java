@@ -199,7 +199,7 @@ public class StaffBookingController {
             if (!current.editable()) {
                 return Problems.notAllowedNow("status", "A " + label(current) + " booking can't be changed.");
             }
-            StaffBookingRules.Result result = rules.check(merge(stored, request), stored.bookingDate());
+            StaffBookingRules.Result result = rules.check(merge(stored, request), stored.bookingDate(), stored.bookingTime());
             if (!result.ok()) {
                 return errors(result.errors());
             }
