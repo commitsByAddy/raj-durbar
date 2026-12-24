@@ -1,35 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ApiError, staffApi } from '../../lib/staffApi';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { ApiError, staffApi, type Role } from '../../lib/staffApi';
 import SignIn from './SignIn';
 import Bookings from './Bookings';
-import MenuAdmin from './MenuAdmin';
-import HoursAdmin from './HoursAdmin';
-import OffersAdmin from './OffersAdmin';
 import './Staff.css';
 
-type State = { kind: 'checking' } | { kind: 'signedOut'; notice?: string } | { kind: 'signedIn' } | { kind: 'error' };
+// The extra tabs for the other login are in a separate file, which the browser
+// gets only after that login signs in. The name of the file says nothing.
+const Workspace = lazy(() => import('./Workspace'));
 
-type Tab = 'bookings' | 'menu' | 'hours' | 'offers';
-const TABS: [Tab, string][] = [
-  ['bookings', 'Bookings'],
-  ['menu', 'Menu'],
-  ['hours', 'Opening hours'],
-  ['offers', 'Offers'],
-];
+type State =
+  | { kind: 'checking' }
+  | { kind: 'signedOut'; notice?: string }
+  | { kind: 'signedIn'; role: Role }
+  | { kind: 'error' };
 
-/** The staff area (requirements.md 2.4): the sign-in form, or bookings and content admin when signed in. */
+/**
+ * The staff area (requirements.md 2.4): the sign-in form, then the bookings.
+ * Nothing in this file names a second login: the sign-in page must not show
+ * that one exists.
+ */
 export default function StaffApp() {
   const [state, setState] = useState<State>({ kind: 'checking' });
-  const [tab, setTab] = useState<Tab>('bookings');
 
-  useEffect(() => {
+  const check = useCallback(() => {
     staffApi
       .session()
-      .then((ok) => setState(ok ? { kind: 'signedIn' } : { kind: 'signedOut' }))
+      .then((role) => setState(role ? { kind: 'signedIn', role } : { kind: 'signedOut' }))
       .catch(() => setState({ kind: 'error' }));
   }, []);
 
-  // Stable: the admin screens load their data again when this function changes.
+  useEffect(check, [check]);
+
+  // Stable: the screens load their data again when this function changes.
   const signedOut = useCallback((e: ApiError) => setState({ kind: 'signedOut', notice: e.message }), []);
 
   async function signOut() {
@@ -64,22 +66,19 @@ export default function StaffApp() {
         </p>
       )}
       {state.kind === 'signedOut' && (
-        <SignIn notice={state.notice} onSignedIn={() => setState({ kind: 'signedIn' })} />
+        <SignIn
+          notice={state.notice}
+          onSignedIn={() => {
+            setState({ kind: 'checking' });
+            check();
+          }}
+        />
       )}
-      {state.kind === 'signedIn' && (
-        <>
-          <nav className="staff-tabs" aria-label="Staff area">
-            {TABS.map(([t, label]) => (
-              <button key={t} type="button" className={`staff-tab${tab === t ? ' is-current' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
-                {label}
-              </button>
-            ))}
-          </nav>
-          {tab === 'bookings' && <Bookings onSignedOut={signedOut} />}
-          {tab === 'menu' && <MenuAdmin onSignedOut={signedOut} />}
-          {tab === 'hours' && <HoursAdmin onSignedOut={signedOut} />}
-          {tab === 'offers' && <OffersAdmin onSignedOut={signedOut} />}
-        </>
+      {state.kind === 'signedIn' && state.role === 'STAFF' && <Bookings onSignedOut={signedOut} />}
+      {state.kind === 'signedIn' && state.role !== 'STAFF' && (
+        <Suspense fallback={<p className="staff-wait">Loading…</p>}>
+          <Workspace onSignedOut={signedOut} />
+        </Suspense>
       )}
 
       <footer className="staff-foot">Staff only · Raj Durbar</footer>

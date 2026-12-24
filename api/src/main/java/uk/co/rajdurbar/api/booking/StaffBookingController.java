@@ -239,8 +239,16 @@ public class StaffBookingController {
         return View.of(r, lastChange(activity.lastForBookings(List.of(r.id())).get(r.id())));
     }
 
+    /**
+     * {@code by} only for the Admin: a Staff session must not see the word
+     * "Admin" (nothing shows Staff that an Admin login exists).
+     */
     private static LastChange lastChange(StaffActivity.Entry e) {
-        return e == null ? null : new LastChange(StaffRole.valueOf(e.role()).label(), e.action(), e.at());
+        if (e == null) {
+            return null;
+        }
+        String by = StaffRole.current() == StaffRole.ADMIN ? StaffRole.valueOf(e.role()).label() : null;
+        return new LastChange(by, e.action(), e.at());
     }
 
     /** The booking, or the response to send instead (404 unknown, 409 anonymised). */

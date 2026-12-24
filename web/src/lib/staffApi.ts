@@ -4,6 +4,12 @@
 
 export type Status = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED' | 'NO_SHOW';
 
+/** The login of the session. The sign-in page never shows these names. */
+export type Role = 'ADMIN' | 'STAFF';
+
+/** The last staff change of a booking. {@code by} is null for a Staff session. */
+export type LastChange = { by: string | null; action: string; at: string };
+
 /** A booking as the API gives it to the staff screen. Guest fields are null when anonymised. */
 export type Booking = {
   id: string;
@@ -19,6 +25,7 @@ export type Booking = {
   source: 'WEB' | 'STAFF';
   createdAt: string;
   anonymised: boolean;
+  lastChange?: LastChange | null;
 };
 
 /** Body of POST (all fields) and PATCH (only the changed fields). "" clears email, notes or table. */
@@ -84,13 +91,12 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 }
 
 export const staffApi = {
-  /** True if signed in. */
-  async session(): Promise<boolean> {
+  /** The role of this session, or null if signed out. */
+  async session(): Promise<Role | null> {
     try {
-      await call<void>('GET', '/api/staff/session');
-      return true;
+      return (await call<{ role: Role }>('GET', '/api/staff/session')).role;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) return false;
+      if (e instanceof ApiError && e.status === 401) return null;
       throw e;
     }
   },
@@ -159,4 +165,21 @@ export function matches(b: Booking, search: string): boolean {
   if (!q) return true;
   const digits = q.replace(/\s/g, '');
   return (b.name ?? '').toLowerCase().includes(q) || (digits !== '' && (b.phone ?? '').replace(/\s/g, '').includes(digits));
+}
+
+const ACTION_LABEL: Record<string, string> = {
+  ADDED: 'Added',
+  CONFIRMED: 'Confirmed',
+  DECLINED: 'Declined',
+  CANCELLED: 'Cancelled',
+  NO_SHOW: 'Marked no-show',
+  EDITED: 'Edited',
+};
+
+/** "Confirmed by Staff, 18:02" (Admin) or "Confirmed 18:02" (Staff). UK time. */
+export function lastChangeText(c: LastChange): string {
+  const time = new Date(c.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+  const day = new Date(c.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
+  const what = ACTION_LABEL[c.action] ?? 'Changed';
+  return c.by ? `${what} by ${c.by}, ${day} ${time}` : `${what} ${day} ${time}`;
 }

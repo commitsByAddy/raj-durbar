@@ -692,3 +692,14 @@
   background: #fdecea;
   font-weight: 600;
 }
+.staff-changed {
+  margin-top: 0.35rem !important;
+  font-size: 0.8rem;
+  color: var(--s-muted);
+}
+.staff-form--narrow {
+  max-width: 28rem;
+}
+.staff-history td:first-child {
+  white-space: nowrap;
+}
