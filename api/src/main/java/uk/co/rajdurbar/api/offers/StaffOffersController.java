@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.co.rajdurbar.api.web.Ids;
+import uk.co.rajdurbar.api.staff.StaffActivity;
 import uk.co.rajdurbar.api.web.Problems;
 import uk.co.rajdurbar.api.web.Text;
 
@@ -43,9 +44,11 @@ public class StaffOffersController {
     static final String PATH = "/api/staff/offers";
 
     private final OfferRepository offers;
+    private final StaffActivity activity;
 
-    public StaffOffersController(OfferRepository offers) {
+    public StaffOffersController(OfferRepository offers, StaffActivity activity) {
         this.offers = offers;
+        this.activity = activity;
     }
 
     /**
@@ -83,6 +86,7 @@ public class StaffOffersController {
         }
         UUID id = offers.insert(row);
         log.info("Offer {} added", id);
+        activity.record("OFFERS", null, "Offer added: " + row.title());
         return ResponseEntity.created(URI.create(PATH + "/" + id)).body(Map.of("offer", Offer.of(offers.find(id).orElseThrow())));
     }
 
@@ -100,6 +104,7 @@ public class StaffOffersController {
         }
         offers.update(row);
         log.info("Offer {} edited", row.id());
+        activity.record("OFFERS", null, "Offer edited: " + row.title());
         return ResponseEntity.ok(Map.of("offer", Offer.of(offers.find(row.id()).orElseThrow())));
     }
 
@@ -112,6 +117,7 @@ public class StaffOffersController {
         }
         offers.delete(found.get().id());
         log.info("Offer {} deleted", found.get().id());
+        activity.record("OFFERS", null, "Offer deleted: " + found.get().title());
         return ResponseEntity.noContent().build();
     }
 
@@ -124,6 +130,7 @@ public class StaffOffersController {
             return Problems.changedElsewhere("The offers were just changed on another device. Please refresh and try again.");
         }
         offers.order(ids);
+        activity.record("OFFERS", null, "Offers put in a new order");
         return ResponseEntity.ok(list());
     }
 

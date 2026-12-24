@@ -40,6 +40,10 @@ public record AppProperties(
     public record Staff(
             @DefaultValue("") String passwordHash,
             @DefaultValue("12h") Duration idleTimeout,
+            // The Admin login can change prices, hours and the Staff password, so it times out sooner.
+            @DefaultValue("1h") Duration adminIdleTimeout,
+            // Check a new Staff password against Have I Been Pwned (off in tests: no network).
+            @DefaultValue("true") boolean pwnedCheck,
             @DefaultValue("5") int maxAttemptsPerVisitor,
             @DefaultValue("100") int maxAttemptsOverall,
             @DefaultValue("15m") Duration attemptWindow) {}

@@ -45,6 +45,8 @@ import org.testcontainers.DockerClientFactory;
         "app.email.poll-interval=1h",
         // "correct horse battery staple"
         "app.staff.password-hash=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU",
+        // No calls to Have I Been Pwned from tests.
+        "app.staff.pwned-check=false",
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, ContentAdminIntegrationTest.FixedClock.class})

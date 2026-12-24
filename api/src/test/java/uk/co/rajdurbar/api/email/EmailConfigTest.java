@@ -21,7 +21,7 @@ public class EmailConfigTest {
     private static AppProperties props(String sender) {
         return new AppProperties("", 2, ZoneId.of("Europe/London"),
                 new AppProperties.RateLimit(5, Duration.ofMinutes(10)),
-                new AppProperties.Staff("", Duration.ofHours(12), 5, 100, Duration.ofMinutes(15)),
+                new AppProperties.Staff("", Duration.ofHours(12), Duration.ofHours(1), false, 5, 100, Duration.ofMinutes(15)),
                 new AppProperties.Email(EMAIL.from(), sender, EMAIL.region(), EMAIL.pollInterval(), EMAIL.assetBaseUrl()));
     }
 

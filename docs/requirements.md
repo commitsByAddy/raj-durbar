@@ -102,10 +102,13 @@ Booking states: `PENDING → CONFIRMED | DECLINED`, and staff can set `CANCELLED
 
 ### 2.4 Staff area
 
-- **Sign in:** **one shared login** for the restaurant, used on the tablet/phone.
-  - Trade-off accepted: there's no record of *which* person made a change.
-  - Mitigations: strong password, sign-in rate limiting / lockout, idle session timeout,
-    secure HttpOnly cookies, and changing the password whenever a staff member leaves.
+- **Sign in:** **two logins**, Staff and Admin (decided 24 Dec 2026). There are no logins for each person.
+  - Staff sign in on the tablet or a phone, and see only the bookings.
+  - The Admin also changes the menu, opening hours, offers and the Staff password.
+  - The sign-in page has one password box. The password tells which login it is. Nothing on the website shows that an Admin login exists.
+  - The Admin password is in Secrets Manager. Only the script changes it. The Admin sets the Staff password on the staff screen.
+  - The staff screen records which login made each change, for example "Confirmed by Staff, 18:02". It does not record which person.
+  - Mitigations: strong passwords, a check against leaked passwords, sign-in lockout, idle timeouts (Staff 12 hours, Admin 1 hour), secure HttpOnly cookies. Change the Staff password when a staff member leaves.
 - **Bookings:** list by day, filter by status, add a booking (phone/walk-in), edit, confirm, decline, cancel.
 - **Content admin** (no developer needed):
   - Menu: sections, dishes, descriptions, prices, dietary/spice tags, show/hide.

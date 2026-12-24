@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.staff.StaffActivity;
 import uk.co.rajdurbar.api.web.Problems;
 
 /**
@@ -44,11 +45,13 @@ public class StaffHoursController {
     private final HoursRepository hours;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final StaffActivity activity;
 
-    public StaffHoursController(HoursRepository hours, JdbcClient jdbc, Clock clock) {
+    public StaffHoursController(HoursRepository hours, JdbcClient jdbc, Clock clock, StaffActivity activity) {
         this.hours = hours;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.activity = activity;
     }
 
     /**
@@ -127,6 +130,7 @@ public class StaffHoursController {
         }
         hours.replaceWeek(open);
         log.info("Weekly opening hours changed: open {} days", open.size());
+        activity.record("HOURS", null, "Weekly hours changed: open " + open.size() + " days");
         return ResponseEntity.ok(week());
     }
 
@@ -180,6 +184,7 @@ public class StaffHoursController {
         SpecialHours h = new SpecialHours(day, opens, closes, note);
         hours.putSpecial(h);
         log.info("Special hours set for {}: {}", day, closed ? "closed" : opens + "-" + closes);
+        activity.record("HOURS", null, "Special day " + day + ": " + (closed ? "closed" : format(opens) + "-" + format(closes)));
         // Staff must know about guests who already booked that day: the
         // bookings stay, and nobody tells the guests automatically.
         int booked = jdbc.sql("""
@@ -201,6 +206,7 @@ public class StaffHoursController {
             return Problems.notFound("That day has no special hours.");
         }
         log.info("Special hours removed for {}", day);
+        activity.record("HOURS", null, "Special day " + day + " removed");
         return ResponseEntity.noContent().build();
     }
 

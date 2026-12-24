@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.staff.StaffActivity;
+import uk.co.rajdurbar.api.staff.StaffRole;
 import uk.co.rajdurbar.api.web.Problems;
 
 /**
@@ -41,14 +43,21 @@ public class StaffBookingController {
     /** A booking as the staff screen shows it. Guest fields are null once anonymised. */
     public record View(UUID id, LocalDate date, String time, int partySize, String status, String name,
             String email, String phone, String notes, String table, String source, OffsetDateTime createdAt,
-            boolean anonymised) {
+            boolean anonymised, LastChange lastChange) {
 
         static View of(BookingRepository.Row r) {
+            return of(r, null);
+        }
+
+        static View of(BookingRepository.Row r, LastChange lastChange) {
             return new View(r.id(), r.bookingDate(), r.bookingTime().format(HH_MM), r.partySize(), r.status(),
                     r.guestName(), r.guestEmail(), r.guestPhone(), r.notes(), r.tableLabel(), r.source(),
-                    r.createdAt(), r.anonymisedAt() != null);
+                    r.createdAt(), r.anonymisedAt() != null, lastChange);
         }
     }
+
+    /** The last staff change of a booking: which login, what and when. Null if none. */
+    public record LastChange(String by, String action, OffsetDateTime at) {}
 
     /** Optional body of {@code :confirm} / {@code :decline}: a note for the guest's email. */
     public record DecisionRequest(String message) {}
@@ -59,13 +68,15 @@ public class StaffBookingController {
     private final BookingRepository bookings;
     private final BookingService service;
     private final Clock clock;
+    private final StaffActivity activity;
 
     public StaffBookingController(StaffBookingRules rules, BookingRepository bookings, BookingService service,
-            Clock clock) {
+            Clock clock, StaffActivity activity) {
         this.rules = rules;
         this.bookings = bookings;
         this.service = service;
         this.clock = clock;
+        this.activity = activity;
     }
 
     /**
@@ -94,7 +105,8 @@ public class StaffBookingController {
             }
             rows = bookings.forDay(day, filter);
         }
-        return ResponseEntity.ok(Map.of("bookings", rows.stream().map(View::of).toList()));
+        Map<UUID, StaffActivity.Entry> last = activity.lastForBookings(rows.stream().map(BookingRepository.Row::id).toList());
+        return ResponseEntity.ok(Map.of("bookings", rows.stream().map(r -> View.of(r, lastChange(last.get(r.id())))).toList()));
     }
 
     /** A phone or walk-in booking, saved as CONFIRMED. 201 with the booking, or 400 {@code {"errors": …}}. */
@@ -110,8 +122,9 @@ public class StaffBookingController {
         UUID id = service.createStaff(result.valid());
         log.info("Staff booking {} added for {} {} ({} guests)", id, result.valid().date(), result.valid().time(),
                 result.valid().partySize());
+        activity.record("ADDED", id, "Booking added for " + result.valid().date() + " " + result.valid().time());
         return ResponseEntity.created(URI.create(PATH + "/" + id))
-                .body(Map.of("booking", View.of(bookings.find(id).orElseThrow())));
+                .body(Map.of("booking", withLastChange(id)));
     }
 
     /**
@@ -155,7 +168,8 @@ public class StaffBookingController {
             return changedElsewhere();
         }
         log.info("Booking {} {} -> {}", stored.id(), current, decision);
-        return ResponseEntity.ok(Map.of("booking", View.of(bookings.find(stored.id()).orElseThrow())));
+        activity.record(decision.name(), stored.id(), "Booking " + label(decision));
+        return ResponseEntity.ok(Map.of("booking", withLastChange(stored.id())));
     }
 
     /**
@@ -213,10 +227,21 @@ public class StaffBookingController {
         }
         if (next != current) {
             log.info("Booking {} {} -> {}", stored.id(), current, next);
+            activity.record(next.name(), stored.id(), "Booking marked " + label(next));
         } else {
             log.info("Booking {} edited", stored.id());
+            activity.record("EDITED", stored.id(), "Booking edited");
         }
-        return ResponseEntity.ok(Map.of("booking", View.of(bookings.find(stored.id()).orElseThrow())));
+        return ResponseEntity.ok(Map.of("booking", withLastChange(stored.id())));
+    }
+
+    private View withLastChange(UUID id) {
+        return View.of(bookings.find(id).orElseThrow(),
+                lastChange(activity.lastForBookings(java.util.List.of(id)).get(id)));
+    }
+
+    private static LastChange lastChange(StaffActivity.Entry e) {
+        return e == null ? null : new LastChange(StaffRole.valueOf(e.role()).label(), e.action(), e.at());
     }
 
     /** The booking, or the response to send instead (404 unknown, 409 anonymised). */

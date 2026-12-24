@@ -1,5 +1,7 @@
 package uk.co.rajdurbar.api.staff;
 
+import java.util.Optional;
+
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,14 +33,14 @@ public class StaffAuthController {
 
     public record LoginRequest(String password) {}
 
-    private final StaffPassword password;
+    private final StaffLogins logins;
     private final StaffSessions sessions;
     private final LoginThrottle throttle;
     private final AppProperties props;
 
-    public StaffAuthController(StaffPassword password, StaffSessions sessions, LoginThrottle throttle,
+    public StaffAuthController(StaffLogins logins, StaffSessions sessions, LoginThrottle throttle,
             AppProperties props) {
-        this.password = password;
+        this.logins = logins;
         this.sessions = sessions;
         this.throttle = throttle;
         this.props = props;
@@ -54,15 +56,18 @@ public class StaffAuthController {
             return Problems.tooManyRequests(wait, "Too many sign-in attempts. Please wait " + (wait / 60)
                     + " minutes and try again.");
         }
-        if (!password.matches(body.password())) {
+        // One password box for both logins. The same answer for any wrong
+        // password, so it does not show that two logins exist.
+        Optional<StaffRole> role = logins.roleFor(body.password());
+        if (role.isEmpty()) {
             log.warn("Staff sign-in failed: wrong password");
             return Problems.wrongPassword("That password isn't right.");
         }
         throttle.succeeded(ip);
-        String token = sessions.create();
-        log.info("Staff signed in");
+        String token = sessions.create(role.get());
+        log.info("Staff signed in: {}", role.get());
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, StaffCookie.issue(token, sessions.idleTimeout()))
+                .header(HttpHeaders.SET_COOKIE, StaffCookie.issue(token, sessions.idleTimeout(role.get())))
                 .build();
     }
 
@@ -73,9 +78,12 @@ public class StaffAuthController {
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, StaffCookie.clear()).build();
     }
 
-    /** 204 if signed in (the interceptor answers 401 otherwise). The staff screen checks this on load. */
+    /** The login of this session (the interceptor answers 401 when signed out). The staff screen checks this on load. */
+    public record Session(StaffRole role) {}
+
+    /** 200 {@code {"role": "ADMIN" | "STAFF"}}. */
     @GetMapping("/api/staff/session")
-    public ResponseEntity<Void> session() {
-        return ResponseEntity.noContent().build();
+    public Session session() {
+        return new Session(StaffRole.current());
     }
 }
