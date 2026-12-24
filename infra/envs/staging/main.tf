@@ -120,6 +120,10 @@ module "api" {
 
   email_domain       = local.domain
   email_from_address = "info@${local.domain}"
+  # The email header image is on this site. module.web.site_url would make a
+  # cycle (the web module already uses the API address), so the CloudFront
+  # address of staging is written here.
+  email_asset_base_url = local.use_custom_domain ? "https://${local.hostname}" : "https://d21cip6fvmhi1m.cloudfront.net"
 }
 
 module "web" {
@@ -132,6 +136,17 @@ module "web" {
 
   aliases             = local.use_custom_domain ? [local.hostname] : []
   acm_certificate_arn = local.use_custom_domain ? data.terraform_remote_state.shared[0].outputs.certificate_arn : ""
+}
+
+# The API module gets the CloudFront address as text (email_asset_base_url),
+# because an output of module.web would make a cycle. A check is not a
+# dependency, so it can compare the two: if the distribution is ever replaced,
+# the plan warns that the email header image address is out of date.
+check "email_asset_base_url_matches_site" {
+  assert {
+    condition     = local.use_custom_domain || module.web.site_url == "https://d21cip6fvmhi1m.cloudfront.net"
+    error_message = "The staging CloudFront address changed. Update email_asset_base_url in infra/envs/staging/main.tf to ${module.web.site_url}."
+  }
 }
 
 resource "aws_route53_record" "staging" {

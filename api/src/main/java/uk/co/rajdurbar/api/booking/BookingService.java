@@ -4,9 +4,11 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import uk.co.rajdurbar.api.config.AppProperties;
 import uk.co.rajdurbar.api.email.OutboxRepository;
 
 /**
@@ -21,11 +23,23 @@ public class BookingService {
     private final BookingRepository bookings;
     private final OutboxRepository outbox;
     private final Clock clock;
+    private final String assetBase;
 
-    public BookingService(BookingRepository bookings, OutboxRepository outbox, Clock clock) {
+    @Autowired
+    public BookingService(BookingRepository bookings, OutboxRepository outbox, Clock clock, AppProperties props) {
+        this(bookings, outbox, clock, props.email().assetBaseUrl());
+    }
+
+    /** {@code assetBase}: the website address for the images in the emails. */
+    BookingService(BookingRepository bookings, OutboxRepository outbox, Clock clock, String assetBase) {
         this.bookings = bookings;
         this.outbox = outbox;
         this.clock = clock;
+        if (assetBase == null || !assetBase.startsWith("https://")) {
+            // An empty EMAIL_ASSET_BASE_URL would give a broken header image in every email.
+            throw new IllegalArgumentException("app.email.asset-base-url must start with https://, got: " + assetBase);
+        }
+        this.assetBase = assetBase.replaceAll("/+$", "");
     }
 
     /** An online request: saved PENDING, "request received" email queued. */
@@ -117,7 +131,8 @@ public class BookingService {
     /** Phone bookings may have no email; then there's no one to tell. */
     private void queue(UUID bookingId, String to, BookingEmails.Email email) {
         if (to != null && !to.isBlank()) {
-            outbox.add(bookingId, email.kind().name(), to, email.subject(), email.body(), email.html());
+            outbox.add(bookingId, email.kind().name(), to, email.subject(), email.body(),
+                    email.html().replace(EmailHtml.ASSET_BASE, assetBase));
         }
     }
 }

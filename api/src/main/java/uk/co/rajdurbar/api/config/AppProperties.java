@@ -54,5 +54,7 @@ public record AppProperties(
             @DefaultValue("Raj Durbar <info@rajdurbar.co.uk>") String from,
             @DefaultValue("ses") String sender,
             @DefaultValue("eu-west-2") String region,
-            @DefaultValue("30s") Duration pollInterval) {}
+            @DefaultValue("30s") Duration pollInterval,
+            // The website address for images in the emails, with no "/" at the end.
+            @DefaultValue("https://rajdurbar.co.uk") String assetBaseUrl) {}
 }

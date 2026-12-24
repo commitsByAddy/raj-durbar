@@ -81,11 +81,31 @@ class BookingEmailsTest {
                 LocalDate.of(2026, 12, 5), LocalTime.of(19, 0), 2);
         BookingEmails.Email e = BookingEmails.declined(evil, "<img src=x onerror=alert(1)>\n\"quoted\"");
         assertThat(e.html())
-                .doesNotContain("<script>").doesNotContain("<img")
+                .doesNotContain("<script>")
+                // Only one image tag: the header. Guest and staff text makes none.
+                .containsOnlyOnce("<img")
                 .contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; co")
                 .contains("&lt;img src=x onerror=alert(1)&gt;<br>\n&quot;quoted&quot;");
         // The plain text keeps the characters as typed.
         assertThat(e.body()).contains("Hello <script>alert(1)</script> & co,");
+    }
+
+    @Test
+    void theHeaderIsAnImageSoDarkModeCannotRecolourIt() {
+        String html = BookingEmails.requestReceived(SAM).html();
+        assertThat(html).contains("<img src=\"" + EmailHtml.ASSET_BASE + "/email/header.png\"")
+                .contains("alt=\"Raj Durbar · Indian &amp; Nepalese restaurant · New Haw\"")
+                // No dark page colour, which the Gmail app on iPhone turned pink.
+                .doesNotContain("#2a0a10");
+    }
+
+    @Test
+    void textFromPeopleCannotMakeATemplateToken() {
+        var d = new BookingEmails.Details("{{assetBase}} {site}", LocalDate.of(2026, 12, 5), LocalTime.of(19, 0), 2);
+        String html = BookingEmails.declined(d, "{body}").html();
+        assertThat(html).contains("Hello &#123;&#123;assetBase}} &#123;site},").contains("&#123;body}")
+                // Only the header image has the token.
+                .containsOnlyOnce(EmailHtml.ASSET_BASE);
     }
 
     @Test
