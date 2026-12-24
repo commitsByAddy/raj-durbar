@@ -45,10 +45,6 @@ public class StaffBookingController {
             String email, String phone, String notes, String table, String source, OffsetDateTime createdAt,
             boolean anonymised, LastChange lastChange) {
 
-        static View of(BookingRepository.Row r) {
-            return of(r, null);
-        }
-
         static View of(BookingRepository.Row r, LastChange lastChange) {
             return new View(r.id(), r.bookingDate(), r.bookingTime().format(HH_MM), r.partySize(), r.status(),
                     r.guestName(), r.guestEmail(), r.guestPhone(), r.notes(), r.tableLabel(), r.source(),
@@ -158,7 +154,7 @@ public class StaffBookingController {
         BookingRepository.Row stored = lookup.row();
         BookingStatus current = BookingStatus.parse(stored.status());
         if (current == decision) {
-            return ResponseEntity.ok(Map.of("booking", View.of(stored)));
+            return ResponseEntity.ok(Map.of("booking", withLastChange(stored)));
         }
         if (current != BookingStatus.PENDING) {
             return Problems.notAllowedNow("status", "Only a pending request can be " + label(decision)
@@ -228,7 +224,7 @@ public class StaffBookingController {
         if (next != current) {
             log.info("Booking {} {} -> {}", stored.id(), current, next);
             activity.record(next.name(), stored.id(), "Booking marked " + label(next));
-        } else {
+        } else if (request.changesDetails()) {
             log.info("Booking {} edited", stored.id());
             activity.record("EDITED", stored.id(), "Booking edited");
         }
@@ -236,8 +232,11 @@ public class StaffBookingController {
     }
 
     private View withLastChange(UUID id) {
-        return View.of(bookings.find(id).orElseThrow(),
-                lastChange(activity.lastForBookings(java.util.List.of(id)).get(id)));
+        return withLastChange(bookings.find(id).orElseThrow());
+    }
+
+    private View withLastChange(BookingRepository.Row r) {
+        return View.of(r, lastChange(activity.lastForBookings(List.of(r.id())).get(r.id())));
     }
 
     private static LastChange lastChange(StaffActivity.Entry e) {

@@ -18,6 +18,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class StaffActivity {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(StaffActivity.class);
+
     /** The most recent entries the history shows. */
     public static final int MAX_LIST = 200;
 
@@ -34,15 +36,25 @@ public class StaffActivity {
         record(StaffRole.current(), action, bookingId, summary);
     }
 
+    /**
+     * The change is already saved when this runs. Thus, a failure here must not
+     * fail the request: the client would see an error for a change that was
+     * saved, and a retry could make a second booking. The history is less
+     * important than the change, so a failure is only logged.
+     */
     public void record(StaffRole role, String action, UUID bookingId, String summary) {
-        jdbc.sql("""
-                insert into staff_activity (role, action, booking_id, summary)
-                values (:role, :action, :booking, :summary)""")
-                .param("role", role.name())
-                .param("action", action)
-                .param("booking", bookingId)
-                .param("summary", summary.length() > 200 ? summary.substring(0, 200) : summary)
-                .update();
+        try {
+            jdbc.sql("""
+                    insert into staff_activity (role, action, booking_id, summary)
+                    values (:role, :action, :booking, :summary)""")
+                    .param("role", role.name())
+                    .param("action", action.length() > 40 ? action.substring(0, 40) : action)
+                    .param("booking", bookingId)
+                    .param("summary", summary.length() > 200 ? summary.substring(0, 200) : summary)
+                    .update();
+        } catch (RuntimeException e) {
+            log.error("Could not record staff activity {} for booking {}: {}", action, bookingId, e.getClass().getSimpleName());
+        }
     }
 
     /** The newest entries first, at most {@code limit} (1 to {@link #MAX_LIST}). */

@@ -274,7 +274,7 @@ class ApiIntegrationTest {
                 .andExpect(status().isNoContent())
                 .andReturn().getResponse().getHeader("Set-Cookie");
         assertThat(setCookie).startsWith(STAFF_COOKIE + "=").contains("HttpOnly", "Secure", "SameSite=Strict",
-                "Path=/", "Max-Age=43200");
+                "Path=/", "Max-Age=3600");
         String token = setCookie.substring(STAFF_COOKIE.length() + 1, setCookie.indexOf(';'));
 
         // Only the token's hash is stored.

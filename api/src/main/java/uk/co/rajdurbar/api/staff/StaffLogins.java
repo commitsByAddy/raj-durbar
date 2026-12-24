@@ -58,7 +58,7 @@ public class StaffLogins {
                 .query(OffsetDateTime.class).optional();
     }
 
-    /** Stores a new Staff password as an Argon2id hash. Check it first with {@link StaffPasswordRules}. */
+    /** Stores a new Staff password as an Argon2id hash. Check it first (StaffPasswordController.check). */
     public void setStaff(String raw) {
         jdbc.sql("""
                 insert into staff_password (role, password_hash, changed_at) values ('STAFF', :hash, :now)
