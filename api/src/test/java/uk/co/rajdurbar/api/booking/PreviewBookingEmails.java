@@ -27,7 +27,9 @@ public final class PreviewBookingEmails {
                 "3-declined", BookingEmails.declined(sam, "We're fully booked that night, sorry."),
                 "4-changed", BookingEmails.changed(sam, true));
         for (var e : emails.entrySet()) {
-            Files.writeString(dir.resolve(e.getKey() + ".html"), e.getValue().html());
+            // The header image from web/public, as the website serves it.
+            String base = Path.of("../web/public").toAbsolutePath().normalize().toUri().toString().replaceAll("/$", "");
+            Files.writeString(dir.resolve(e.getKey() + ".html"), e.getValue().html().replace(EmailHtml.ASSET_BASE, base));
             Files.writeString(dir.resolve(e.getKey() + ".txt"),
                     "Subject: " + e.getValue().subject() + "\n\n" + e.getValue().body());
         }

@@ -120,6 +120,10 @@ module "api" {
 
   email_domain       = local.domain
   email_from_address = "info@${local.domain}"
+  # The email header image is on this site. module.web.site_url would make a
+  # cycle (the web module already uses the API address), so the CloudFront
+  # address of staging is written here.
+  email_asset_base_url = local.use_custom_domain ? "https://${local.hostname}" : "https://d21cip6fvmhi1m.cloudfront.net"
 }
 
 module "web" {

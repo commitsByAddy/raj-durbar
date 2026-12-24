@@ -263,6 +263,11 @@ resource "aws_ecs_express_gateway_service" "api" {
       name  = "EMAIL_SENDER"
       value = "ses"
     }
+    environment {
+      # The website address for the images in the emails (web/public/email/).
+      name  = "EMAIL_ASSET_BASE_URL"
+      value = var.email_asset_base_url
+    }
 
     secret {
       name       = "ORIGIN_VERIFY_SECRET"

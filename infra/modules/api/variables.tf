@@ -121,6 +121,16 @@ variable "email_domain" {
   type        = string
 }
 
+variable "email_asset_base_url" {
+  description = "Website address for the images in the guest emails, for example https://rajdurbar.co.uk (no / at the end)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.email_asset_base_url))
+    error_message = "Use https:// and a host name only, with no path and no / at the end."
+  }
+}
+
 variable "email_from_address" {
   description = "The only From address the API may send as (bare address; a \"Name <address>\" form is also allowed). Must match app.email.from in application.yml."
   type        = string

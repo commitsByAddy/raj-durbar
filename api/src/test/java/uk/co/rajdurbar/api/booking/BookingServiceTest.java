@@ -1,6 +1,7 @@
 package uk.co.rajdurbar.api.booking;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -26,7 +27,7 @@ class BookingServiceTest {
 
     private final BookingRepository bookings = mock(BookingRepository.class);
     private final OutboxRepository outbox = mock(OutboxRepository.class);
-    private final BookingService service = new BookingService(bookings, outbox, EIGHT_PM);
+    private final BookingService service = new BookingService(bookings, outbox, EIGHT_PM, "https://example.test/");
 
     private static StaffBookingRules.Valid at(int hour) {
         return new StaffBookingRules.Valid(LocalDate.of(2026, 12, 3), LocalTime.of(hour, 0), 2, "Walk In",
@@ -50,6 +51,8 @@ class BookingServiceTest {
         service.createStaff(at(21));
 
         verify(outbox).add(eq(id), eq("CONFIRMED"), eq("walkin@example.com"),
-                eq("Your table is booked: Thursday 3 December, 9pm"), any(), any());
+                eq("Your table is booked: Thursday 3 December, 9pm"), any(),
+                // The header image comes from this environment's website.
+                contains("<img src=\"https://example.test/email/header.png\""));
     }
 }

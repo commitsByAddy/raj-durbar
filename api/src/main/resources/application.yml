@@ -61,3 +61,6 @@ app:
     from: "Raj Durbar <info@rajdurbar.co.uk>"
     region: eu-west-2
     poll-interval: 30s
+    # Website address for images in the emails (web/public/email/). Staging sets
+    # its own address (infra/modules/api); the default is the live site.
+    asset-base-url: ${EMAIL_ASSET_BASE_URL:https://rajdurbar.co.uk}
