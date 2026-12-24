@@ -176,10 +176,18 @@ const ACTION_LABEL: Record<string, string> = {
   EDITED: 'Edited',
 };
 
-/** "Confirmed by Staff, 18:02" (Admin) or "Confirmed 18:02" (Staff). UK time. */
+/** An instant as ["24 Dec", "18:02"], UK time. */
+export function ukDayTime(iso: string): [string, string] {
+  const d = new Date(iso);
+  return [
+    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }),
+    d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }),
+  ];
+}
+
+/** "Confirmed by Staff, 24 Dec 18:02" (Admin) or "Confirmed 24 Dec 18:02" (Staff). UK time. */
 export function lastChangeText(c: LastChange): string {
-  const time = new Date(c.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
-  const day = new Date(c.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
+  const [day, time] = ukDayTime(c.at);
   const what = ACTION_LABEL[c.action] ?? 'Changed';
   return c.by ? `${what} by ${c.by}, ${day} ${time}` : `${what} ${day} ${time}`;
 }

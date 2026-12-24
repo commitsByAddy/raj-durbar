@@ -6,7 +6,17 @@ import './Staff.css';
 
 // The extra tabs for the other login are in a separate file, which the browser
 // gets only after that login signs in. The name of the file says nothing.
-const Workspace = lazy(() => import('./Workspace'));
+// If the file does not load (no connection, or a new release removed it),
+// show a message, not an empty page.
+const Workspace = lazy(() =>
+  import('./Workspace').catch(() => ({
+    default: () => (
+      <p className="staff-wait" role="alert">
+        We can't load this page. Check the internet, then reload the page.
+      </p>
+    ),
+  })),
+);
 
 type State =
   | { kind: 'checking' }
@@ -75,9 +85,11 @@ export default function StaffApp() {
         />
       )}
       {state.kind === 'signedIn' && state.role === 'STAFF' && <Bookings onSignedOut={signedOut} />}
+      {/* Not "=== the other role": that name must not be in this file. Workspace
+          shows its tabs only for that exact role, and Bookings for any other. */}
       {state.kind === 'signedIn' && state.role !== 'STAFF' && (
         <Suspense fallback={<p className="staff-wait">Loading…</p>}>
-          <Workspace onSignedOut={signedOut} />
+          <Workspace role={state.role} onSignedOut={signedOut} />
         </Suspense>
       )}
 

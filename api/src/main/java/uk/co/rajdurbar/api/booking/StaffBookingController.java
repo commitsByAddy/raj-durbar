@@ -102,7 +102,8 @@ public class StaffBookingController {
             rows = bookings.forDay(day, filter);
         }
         Map<UUID, StaffActivity.Entry> last = activity.lastForBookings(rows.stream().map(BookingRepository.Row::id).toList());
-        return ResponseEntity.ok(Map.of("bookings", rows.stream().map(r -> View.of(r, lastChange(last.get(r.id())))).toList()));
+        boolean showBy = showBy();
+        return ResponseEntity.ok(Map.of("bookings", rows.stream().map(r -> View.of(r, lastChange(last.get(r.id()), showBy))).toList()));
     }
 
     /** A phone or walk-in booking, saved as CONFIRMED. 201 with the booking, or 400 {@code {"errors": …}}. */
@@ -236,18 +237,22 @@ public class StaffBookingController {
     }
 
     private View withLastChange(BookingRepository.Row r) {
-        return View.of(r, lastChange(activity.lastForBookings(List.of(r.id())).get(r.id())));
+        return View.of(r, lastChange(activity.lastForBookings(List.of(r.id())).get(r.id()), showBy()));
     }
 
     /**
      * {@code by} only for the Admin: a Staff session must not see the word
      * "Admin" (nothing shows Staff that an Admin login exists).
      */
-    private static LastChange lastChange(StaffActivity.Entry e) {
+    private static boolean showBy() {
+        return StaffRole.current() == StaffRole.ADMIN;
+    }
+
+    private static LastChange lastChange(StaffActivity.Entry e, boolean showBy) {
         if (e == null) {
             return null;
         }
-        String by = StaffRole.current() == StaffRole.ADMIN ? StaffRole.valueOf(e.role()).label() : null;
+        String by = showBy ? StaffRole.valueOf(e.role()).label() : null;
         return new LastChange(by, e.action(), e.at());
     }
 

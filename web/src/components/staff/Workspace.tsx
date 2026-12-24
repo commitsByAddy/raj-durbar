@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ApiError } from '../../lib/staffApi';
+import type { ApiError, Role } from '../../lib/staffApi';
 import Bookings from './Bookings';
 import MenuAdmin from './MenuAdmin';
 import HoursAdmin from './HoursAdmin';
@@ -20,8 +20,10 @@ const TABS: [Tab, string][] = [
   ['settings', 'Settings'],
 ];
 
-export default function Workspace({ onSignedOut }: { onSignedOut: (e: ApiError) => void }) {
+export default function Workspace({ role, onSignedOut }: { role: Role; onSignedOut: (e: ApiError) => void }) {
   const [tab, setTab] = useState<Tab>('bookings');
+  // Fail closed: only the exact Admin role gets the tabs; any other role gets bookings only.
+  if (role !== 'ADMIN') return <Bookings onSignedOut={onSignedOut} />;
   return (
     <>
       <nav className="staff-tabs" aria-label="Staff area">

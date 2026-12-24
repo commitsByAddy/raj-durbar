@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { ApiError, GENERIC, call } from '../../lib/staffApi';
+import { ApiError, call, ukDayTime } from '../../lib/staffApi';
 import { useNotice } from './useNotice';
 
 type Props = { onSignedOut: (e: ApiError) => void };
@@ -11,8 +11,7 @@ const MIN_LENGTH = 12;
 
 /** "24 Dec, 18:02", UK time. */
 function when(iso: string): string {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' })}`;
+  return ukDayTime(iso).join(', ');
 }
 
 /**
@@ -31,22 +30,19 @@ export default function Settings({ onSignedOut }: Props) {
   const [busy, setBusy] = useState(false);
   const { notice, error, say, fail } = useNotice(onSignedOut);
 
-  const load = useCallback(async () => {
+  // Two separate loads: if one fails, the other section still shows.
+  const loadActivity = useCallback(async () => {
     try {
-      const [s, a] = await Promise.all([
-        call<PasswordState>('GET', '/api/staff/staff-password'),
-        call<{ activity: Activity[] }>('GET', '/api/staff/activity?limit=100'),
-      ]);
-      setState(s);
-      setActivity(a.activity);
+      setActivity((await call<{ activity: Activity[] }>('GET', '/api/staff/activity?limit=100')).activity);
     } catch (e) {
       fail(e);
     }
   }, [fail]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    call<PasswordState>('GET', '/api/staff/staff-password').then(setState, fail);
+    loadActivity();
+  }, [fail, loadActivity]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -65,11 +61,10 @@ export default function Settings({ onSignedOut }: Props) {
       setPassword('');
       setAgain('');
       say('Staff password changed. Everyone with the Staff login must sign in again with the new password.');
-      load();
+      loadActivity();
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) setFieldError(err.fieldErrors.password ?? err.message);
-      else if (err instanceof ApiError) fail(err);
-      else fail(new ApiError(0, GENERIC));
+      else fail(err);
     } finally {
       setBusy(false);
     }
@@ -97,7 +92,7 @@ export default function Settings({ onSignedOut }: Props) {
           {state === null
             ? 'Loading…'
             : state.set
-              ? `Staff sign in with this password on the tablet. Last changed ${when(state.changedAt!)}.`
+              ? `Staff sign in with this password on the tablet.${state.changedAt ? ` Last changed ${when(state.changedAt)}.` : ''}`
               : 'No Staff password yet. Until you set one, only you can sign in.'}
         </p>
         <p className="staff-muted">Change it when a staff member leaves. Everyone with the Staff login is then signed out.</p>
