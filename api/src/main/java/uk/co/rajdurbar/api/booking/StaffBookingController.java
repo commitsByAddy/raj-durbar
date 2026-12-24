@@ -245,7 +245,8 @@ public class StaffBookingController {
      * "Admin" (nothing shows Staff that an Admin login exists).
      */
     private static boolean showBy() {
-        return StaffRole.current() == StaffRole.ADMIN;
+        // Fail closed: with no role (not through the interceptor), do not show it.
+        return StaffRole.is(StaffRole.ADMIN);
     }
 
     private static LastChange lastChange(StaffActivity.Entry e, boolean showBy) {
