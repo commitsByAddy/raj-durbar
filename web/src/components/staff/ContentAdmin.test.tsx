@@ -17,7 +17,7 @@ function fakeApi(handler: (c: Call) => { status: number; body?: unknown }) {
     vi.fn(async (url: string, init?: RequestInit) => {
       const call = { method: init?.method ?? 'GET', url, body: init?.body ? JSON.parse(init.body as string) : undefined };
       calls.push(call);
-      if (url === '/api/staff/session') return new Response(null, { status: 204 });
+      if (url === '/api/staff/session') return new Response(JSON.stringify({ role: 'ADMIN' }), { status: 200 });
       if (url.startsWith('/api/staff/bookings')) return new Response(JSON.stringify({ bookings: [] }), { status: 200 });
       const { status, body } = handler(call);
       return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

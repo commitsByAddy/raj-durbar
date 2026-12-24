@@ -67,7 +67,7 @@ describe('StaffApp', () => {
   it('shows the sign-in form, and the bookings after a good password', async () => {
     let signedIn = false;
     const calls = fakeApi((c) => {
-      if (c.url === '/api/staff/session') return { status: signedIn ? 204 : 401 };
+      if (c.url === '/api/staff/session') return signedIn ? { status: 200, body: { role: 'STAFF' } } : { status: 401 };
       if (c.url === '/api/staff/login') {
         if ((c.body as { password: string }).password === 'right one') {
           signedIn = true;
@@ -96,7 +96,7 @@ describe('StaffApp', () => {
   it('lists waiting requests and confirms one with a note for the guest', async () => {
     const request = booking({ status: 'PENDING', name: 'Asha Gurung', date: '2026-12-05', partySize: 7 });
     const calls = fakeApi((c) => {
-      if (c.url === '/api/staff/session') return { status: 204 };
+      if (c.url === '/api/staff/session') return { status: 200, body: { role: 'STAFF' } };
       if (c.url === '/api/staff/bookings') return { status: 200, body: { bookings: [request] } };
       if (c.url === `/api/staff/bookings/${request.id}:confirm`)
         return { status: 200, body: { booking: { ...request, status: 'CONFIRMED' } } };
@@ -121,7 +121,7 @@ describe('StaffApp', () => {
   it('adds a phone booking and shows the field errors from the API', async () => {
     let tries = 0;
     const calls = fakeApi((c) => {
-      if (c.url === '/api/staff/session') return { status: 204 };
+      if (c.url === '/api/staff/session') return { status: 200, body: { role: 'STAFF' } };
       if (c.url === '/api/staff/bookings' && c.method === 'GET') return { status: 200, body: { bookings: [] } };
       if (c.url === '/api/staff/bookings' && c.method === 'POST') {
         tries++;
@@ -154,7 +154,7 @@ describe('StaffApp', () => {
 
   it('goes back to the sign-in form when the session ends', async () => {
     fakeApi((c) => {
-      if (c.url === '/api/staff/session') return { status: 204 };
+      if (c.url === '/api/staff/session') return { status: 200, body: { role: 'STAFF' } };
       return { status: 401 };
     });
     render(<StaffApp />);
