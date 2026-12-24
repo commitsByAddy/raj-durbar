@@ -35,6 +35,10 @@ public class BookingService {
         this.bookings = bookings;
         this.outbox = outbox;
         this.clock = clock;
+        if (assetBase == null || !assetBase.startsWith("https://")) {
+            // An empty EMAIL_ASSET_BASE_URL would give a broken header image in every email.
+            throw new IllegalArgumentException("app.email.asset-base-url must start with https://, got: " + assetBase);
+        }
         this.assetBase = assetBase.replaceAll("/+$", "");
     }
 

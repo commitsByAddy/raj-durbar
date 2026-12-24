@@ -154,6 +154,8 @@ final class EmailHtml {
                 case '>' -> out.append("&gt;");
                 case '"' -> out.append("&quot;");
                 case '\'' -> out.append("&#39;");
+                // Text from people then cannot make a template token ({body}, {{assetBase}}).
+                case '{' -> out.append("&#123;");
                 default -> out.append(c);
             }
         }
