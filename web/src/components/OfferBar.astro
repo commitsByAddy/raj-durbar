@@ -12,8 +12,8 @@ const { showOnPhone = false } = Astro.props;
 <aside class:list={['offer-bar', 'on-accent', { 'hide-phone': !showOnPhone }]} aria-label="Current offer">
   <div class="container offer-bar__inner">
     <div>
-      <p class="offer-bar__title">{offerBar.title}</p>
-      <p class="offer-bar__sub">{offerBar.subline}</p>
+      <p class="offer-bar__title" data-offer-title>{offerBar.title}</p>
+      <p class="offer-bar__sub" data-offer-sub>{offerBar.subline}</p>
     </div>
     <button type="button" class="btn btn--dark offer-bar__btn" aria-haspopup="dialog" data-open-dialog="offers-dialog">
       See our offers
@@ -28,6 +28,7 @@ const { showOnPhone = false } = Astro.props;
       <Icon name="close" /> Close
     </button>
   </div>
+  <div data-offer-list>
   {
     offers.map((o) => (
       <section class:list={['offer-card', `offer-card--${o.style}`, { 'on-accent': o.style === 'accent' }]}>
@@ -51,7 +52,44 @@ const { showOnPhone = false } = Astro.props;
       </section>
     ))
   }
+  </div>
+  <!-- Copied by the script below, one per offer from the API. Text is set with textContent. -->
+  <template data-offer-template="accent">
+    <section class="offer-card offer-card--accent on-accent">
+      <p class="offer-card__badge" data-f="badge"></p>
+      <h3 data-f="title"></h3>
+      <p data-f="body"></p>
+      <p class="offer-card__terms" data-f="terms"></p>
+      <div class="offer-card__actions">
+        <a class="btn btn--dark" href={site.orderUrl} rel="noopener">Order for collection</a>
+        <a class="btn btn--outline offer-card__call" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
+      </div>
+    </section>
+  </template>
+  <template data-offer-template="outline">
+    <section class="offer-card offer-card--outline">
+      <p class="offer-card__badge" data-f="badge"></p>
+      <h3 data-f="title"></h3>
+      <p data-f="body"></p>
+      <p class="offer-card__terms" data-f="terms"></p>
+      <a class="btn btn--outline-accent btn--block" href={bookHref}>Book a table for this deal</a>
+    </section>
+  </template>
 </dialog>
+
+<script>
+  // The offers that run today come from the API, so staff changes show
+  // without a new deploy (requirements.md 2.4). If the API cannot be reached,
+  // the offers built into the page stay.
+  import { renderOffers, type ApiOffer } from '../lib/offers';
+
+  fetch('/api/public/offers', { headers: { Accept: 'application/json' } })
+    .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+    .then((list: ApiOffer[]) => renderOffers(document, list))
+    .catch(() => {
+      // Keep the built-in offers.
+    });
+</script>
 
 <style>
   .offer-bar {
@@ -136,6 +174,11 @@ const { showOnPhone = false } = Astro.props;
   .offer-card--outline {
     background: var(--bg-raised);
     border: 1px solid var(--border-strong);
+  }
+  .offer-card__terms {
+    font-size: 15px;
+    opacity: 0.85;
+    margin-top: -4px;
   }
   .offer-card__badge {
     justify-self: start;
