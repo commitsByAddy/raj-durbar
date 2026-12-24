@@ -54,6 +54,8 @@ import uk.co.rajdurbar.api.email.OutboxSender;
         "app.email.poll-interval=1h",
         // "correct horse battery staple"
         "app.staff.password-hash=$argon2id$v=19$m=19456,t=2,p=1$4xvObkP2Rq+8sDCpNSD+4A$aYzcAT54CCrLv9XVmF/m501GZXO2EdDSjYSyHzMRAUU",
+        // No calls to Have I Been Pwned from tests.
+        "app.staff.pwned-check=false",
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, ApiIntegrationTest.FixedClock.class, ApiIntegrationTest.RecordedEmails.class})
@@ -272,14 +274,14 @@ class ApiIntegrationTest {
                 .andExpect(status().isNoContent())
                 .andReturn().getResponse().getHeader("Set-Cookie");
         assertThat(setCookie).startsWith(STAFF_COOKIE + "=").contains("HttpOnly", "Secure", "SameSite=Strict",
-                "Path=/", "Max-Age=43200");
+                "Path=/", "Max-Age=3600");
         String token = setCookie.substring(STAFF_COOKIE.length() + 1, setCookie.indexOf(';'));
 
         // Only the token's hash is stored.
         assertThat(jdbc.sql("select count(*) from staff_session where id = ?").param(token)
                 .query(Integer.class).single()).isZero();
 
-        checkSession(token).andExpect(status().isNoContent());
+        checkSession(token).andExpect(status().isOk()).andExpect(jsonPath("$.role", is("ADMIN")));
         mvc.perform(viaCloudFront(get("/api/staff/session"), freshIp()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").exists());

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import uk.co.rajdurbar.api.staff.StaffActivity;
 import uk.co.rajdurbar.api.web.Ids;
 import uk.co.rajdurbar.api.web.Problems;
 import uk.co.rajdurbar.api.web.Text;
@@ -43,9 +44,11 @@ public class StaffMenuController {
     static final String DEFAULT_ALLERGENS = "Ask staff about allergens";
 
     private final MenuRepository menu;
+    private final StaffActivity activity;
 
-    public StaffMenuController(MenuRepository menu) {
+    public StaffMenuController(MenuRepository menu, StaffActivity activity) {
         this.menu = menu;
+        this.activity = activity;
     }
 
     public record SectionRequest(String name, String shortLabel, String blurb, String prices) {}
@@ -99,6 +102,7 @@ public class StaffMenuController {
         }
         UUID id = menu.insertSection(uniqueSlug(name), name, shortLabel, blurb, prices);
         log.info("Menu section {} added", id);
+        activity.record("MENU", null, "Section added: " + name);
         return ResponseEntity.created(URI.create(SECTIONS + "/" + id))
                 .body(Map.of("menuSection", section(menu.section(id).orElseThrow(), List.of())));
     }
@@ -121,6 +125,7 @@ public class StaffMenuController {
         }
         menu.updateSection(new MenuRepository.SectionRow(s.id(), s.slug(), name, shortLabel, blurb, prices, s.sortOrder()));
         log.info("Menu section {} edited", s.id());
+        activity.record("MENU", null, "Section edited: " + name);
         return ResponseEntity.ok(Map.of("menuSection", sectionWithItems(s.id())));
     }
 
@@ -135,6 +140,7 @@ public class StaffMenuController {
             return Problems.notAllowedNow("section", "Move or delete the dishes in this section first.");
         }
         log.info("Menu section {} deleted", found.get().id());
+        activity.record("MENU", null, "Section deleted: " + found.get().name());
         return ResponseEntity.noContent().build();
     }
 
@@ -147,6 +153,7 @@ public class StaffMenuController {
             return Problems.changedElsewhere("The menu was just changed on another device. Please refresh and try again.");
         }
         menu.orderSections(ids);
+        activity.record("MENU", null, "Sections put in a new order");
         return ResponseEntity.ok(list());
     }
 
@@ -160,6 +167,7 @@ public class StaffMenuController {
         }
         UUID id = menu.insertItem(item);
         log.info("Menu item {} added", id);
+        activity.record("MENU", null, "Dish added: " + item.name());
         return ResponseEntity.created(URI.create(ITEMS + "/" + id))
                 .body(Map.of("menuItem", Item.of(menu.item(id).orElseThrow())));
     }
@@ -178,6 +186,8 @@ public class StaffMenuController {
         }
         menu.updateItem(item, !item.sectionId().equals(found.get().sectionId()));
         log.info("Menu item {} edited", item.id());
+        activity.record("MENU", null, (item.visible() == found.get().visible() ? "Dish edited: "
+                : item.visible() ? "Dish shown: " : "Dish hidden: ") + item.name());
         return ResponseEntity.ok(Map.of("menuItem", Item.of(menu.item(item.id()).orElseThrow())));
     }
 
@@ -190,6 +200,7 @@ public class StaffMenuController {
         }
         menu.deleteItem(found.get().id());
         log.info("Menu item {} deleted", found.get().id());
+        activity.record("MENU", null, "Dish deleted: " + found.get().name());
         return ResponseEntity.noContent().build();
     }
 
@@ -207,6 +218,7 @@ public class StaffMenuController {
             return Problems.changedElsewhere("The menu was just changed on another device. Please refresh and try again.");
         }
         menu.orderItems(section.get().id(), ids);
+        activity.record("MENU", null, "Dishes put in a new order: " + section.get().name());
         return ResponseEntity.ok(Map.of("menuSection", sectionWithItems(section.get().id())));
     }
 

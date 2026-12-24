@@ -46,8 +46,12 @@ app:
   staff:
     # Argon2id hash of the shared staff password, from ./gradlew hashStaffPassword
     # (Secrets Manager in AWS). Required unless the 'local' profile is active.
+    # This is the Admin password (requirements.md 2.4, two logins). The Staff
+    # password is in the database; the Admin sets it on the staff screen.
     password-hash: ${STAFF_PASSWORD_HASH:}
     idle-timeout: 12h
+    admin-idle-timeout: 1h
+    pwned-check: true
     max-attempts-per-visitor: 5
     max-attempts-overall: 100
     attempt-window: 15m
