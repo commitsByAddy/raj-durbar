@@ -43,11 +43,7 @@ export function renderOffers(doc: Document, list: ApiOffer[]): void {
     holder.replaceChildren();
     return;
   }
-  const title = doc.querySelector('[data-offer-title]');
-  const sub = doc.querySelector('[data-offer-sub]');
-  if (title) title.textContent = list[0].title;
-  if (sub) sub.textContent = barSubline(list);
-
+  // Make all the cards first. If one fails, the page stays as it was.
   const cards = list.map((o) => {
     const template = doc.querySelector<HTMLTemplateElement>(`template[data-offer-template="${o.style === 'accent' ? 'accent' : 'outline'}"]`);
     const card = template!.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -62,5 +58,9 @@ export function renderOffers(doc: Document, list: ApiOffer[]): void {
     set('terms', smallPrint(o));
     return card;
   });
+  const title = doc.querySelector('[data-offer-title]');
+  const sub = doc.querySelector('[data-offer-sub]');
+  if (title) title.textContent = list[0].title;
+  if (sub) sub.textContent = barSubline(list);
   holder.replaceChildren(...cards);
 }

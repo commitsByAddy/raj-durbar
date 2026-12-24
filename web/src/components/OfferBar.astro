@@ -83,7 +83,10 @@ const { showOnPhone = false } = Astro.props;
   // the offers built into the page stay.
   import { renderOffers, type ApiOffer } from '../lib/offers';
 
-  fetch('/api/public/offers', { headers: { Accept: 'application/json' } })
+  // On phones, most pages hide the offer bar, and the bar is the only way to
+  // open the panel. Do not ask the API for offers that nobody can see.
+  const bar = document.querySelector<HTMLElement>('.offer-bar');
+  if (bar && getComputedStyle(bar).display !== 'none') fetch('/api/public/offers', { headers: { Accept: 'application/json' } })
     .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
     .then((list: ApiOffer[]) => renderOffers(document, list))
     .catch(() => {
@@ -155,6 +158,10 @@ const { showOnPhone = false } = Astro.props;
     font-size: 44px;
     font-weight: 700;
     line-height: 1.05;
+  }
+  /* The cards stay grid items of .offers, so the 24px gap stays between them. */
+  [data-offer-list] {
+    display: contents;
   }
   .offer-card {
     display: grid;
