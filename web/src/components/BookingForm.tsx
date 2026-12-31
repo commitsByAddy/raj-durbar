@@ -13,6 +13,7 @@ import {
   type BookingRequest,
   type FieldErrors,
 } from '../lib/booking';
+import { builtInHours, loadHours, type Hours } from '../lib/hours';
 import './BookingForm.css';
 
 type Props = {
@@ -23,12 +24,12 @@ type Props = {
 type Sent = { partySize: number; time: number; date: string };
 
 /** Today if there's still a bookable slot, otherwise the next day that has one. */
-function firstBookableDate(): string {
+function firstBookableDate(hours: Hours = builtInHours): string {
   const today = londonNow().date;
   const [y, m, d] = today.split('-').map(Number);
   for (let i = 0; i < 14; i++) {
     const iso = new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10);
-    if (slotsFor(iso).length) return iso;
+    if (slotsFor(iso, new Date(), hours).length) return iso;
   }
   return today;
 }
@@ -37,7 +38,8 @@ const FIELD_ORDER: (keyof FieldErrors)[] = ['date', 'time', 'name', 'phone', 'em
 
 export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
   const id = useId();
-  const [date, setDate] = useState(firstBookableDate);
+  const [hours, setHours] = useState<Hours>(builtInHours);
+  const [date, setDate] = useState(() => firstBookableDate());
   const [partySize, setPartySize] = useState(2);
   const [time, setTime] = useState<number | null>(null);
   const [name, setName] = useState('');
@@ -53,7 +55,23 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
   const successRef = useRef<HTMLDivElement>(null);
 
   const today = londonNow().date;
-  const slots = useMemo(() => slotsFor(date), [date]);
+  const slots = useMemo(() => slotsFor(date, new Date(), hours), [date, hours]);
+
+  // The hours from the API (special days included). If they close the first
+  // date, move to the next date that has tables. Do not move a date that the
+  // guest chose: the hours note tells them that the day is closed.
+  const dateChosen = useRef(false);
+  useEffect(() => {
+    let live = true;
+    loadHours().then((h) => {
+      if (!live) return;
+      setHours(h);
+      if (!dateChosen.current) setDate((d) => (slotsFor(d, new Date(), h).length ? d : firstBookableDate(h)));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // A new date can make the chosen time invalid (e.g. later than today's last slot).
   useEffect(() => {
@@ -81,7 +99,7 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError('');
-    const found = validate({ date, time, partySize, name, email, phone, notes, website });
+    const found = validate({ date, time, partySize, name, email, phone, notes, website }, new Date(), hours);
     setErrors(found);
     if (Object.keys(found).length) {
       focusFirstError(found);
@@ -182,7 +200,10 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
             required
             min={today}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              dateChosen.current = true;
+              setDate(e.target.value);
+            }}
             aria-invalid={errors.date ? true : undefined}
             aria-describedby={describedBy('date')}
           />
@@ -228,7 +249,7 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
       <fieldset className="field slots" aria-describedby={describedBy('time', fid('time-help'))}>
         <legend>Time</legend>
         <p className="field__help" id={fid('time-help')}>
-          {hoursNote(date)}
+          {hoursNote(date, hours)}
         </p>
         {slots.length ? (
           <div className="slots__grid">

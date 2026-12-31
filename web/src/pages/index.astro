@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { site, bookHref, openingHours } from '../data/site';
+import { site, bookHref } from '../data/site';
+import { builtInHours, weekRows } from '../lib/hours';
 import { chefsPicks } from '../data/menu';
 
 // "Signatures of the house" = the Chef's picks, in the design's order.
@@ -32,7 +33,7 @@ const signatures = [...chefsPicks]
         candlelight<span class="hide-phone"> on The Broadway, New Haw</span>.
       </p>
       <div class="hero__actions">
-        <a class="btn btn--primary" href={site.orderUrl} rel="noopener">Order online</a>
+        <a class="btn btn--primary" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
         <a class="btn btn--outline" href={bookHref}>Book a table</a>
         <a class="btn hero__menu-link" href="/menu">View the menu<span class="hide-phone" aria-hidden="true">&nbsp;→</span></a>
       </div>
@@ -85,14 +86,16 @@ const signatures = [...chefsPicks]
       <div class="visit__grid">
         <div>
           <h3>Opening hours</h3>
-          <p>Open every evening</p>
-          {
-            openingHours.map((h) => (
-              <p>
-                {h.days} {h.hours}
-              </p>
-            ))
-          }
+          <p data-every-evening>Open every evening</p>
+          <div data-hours-list>
+            {
+              weekRows(builtInHours.week).map((h) => (
+                <p>
+                  {h.days} {h.hours}
+                </p>
+              ))
+            }
+          </div>
         </div>
         <div>
           <h3><span class="hide-phone">Find us</span><span class="show-phone">Address</span></h3>

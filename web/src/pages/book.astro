@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import BookingForm from '../components/BookingForm.tsx';
-import { site, openingHours } from '../data/site';
+import { site } from '../data/site';
+import { builtInHours, weekRows } from '../lib/hours';
 ---
 
 <Base
@@ -46,13 +47,15 @@ import { site, openingHours } from '../data/site';
       </section>
       <section class="aside-card">
         <h2>Opening hours</h2>
-        {
-          openingHours.map((h) => (
-            <p>
-              {h.days} {h.hours}
-            </p>
-          ))
-        }
+        <div data-hours-list>
+          {
+            weekRows(builtInHours.week).map((h) => (
+              <p>
+                {h.days} {h.hours}
+              </p>
+            ))
+          }
+        </div>
         <p><a href="/find-us">Full hours and directions <span aria-hidden="true">→</span></a></p>
       </section>
       <section class="aside-card">

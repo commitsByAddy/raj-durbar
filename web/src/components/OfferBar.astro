@@ -37,7 +37,7 @@ const { showOnPhone = false } = Astro.props;
         <p>{o.body}</p>
         {o.style === 'accent' ? (
           <div class="offer-card__actions">
-            <a class="btn btn--dark" href={site.orderUrl} rel="noopener">
+            <a class="btn btn--dark" href={site.orderUrl} rel="noopener" data-order-online>
               Order for collection
             </a>
             <a class="btn btn--outline offer-card__call" href={site.phone.href}>
@@ -61,7 +61,7 @@ const { showOnPhone = false } = Astro.props;
       <p data-f="body"></p>
       <p class="offer-card__terms" data-f="terms"></p>
       <div class="offer-card__actions">
-        <a class="btn btn--dark" href={site.orderUrl} rel="noopener">Order for collection</a>
+        <a class="btn btn--dark" href={site.orderUrl} rel="noopener" data-order-online>Order for collection</a>
         <a class="btn btn--outline offer-card__call" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
       </div>
     </section>
@@ -82,13 +82,19 @@ const { showOnPhone = false } = Astro.props;
   // without a new deploy (requirements.md 2.4). If the API cannot be reached,
   // the offers built into the page stay.
   import { renderOffers, type ApiOffer } from '../lib/offers';
+  import { loadHours } from '../lib/hours';
+  import { applyHours } from '../lib/hoursPage';
 
   // On phones, most pages hide the offer bar, and the bar is the only way to
   // open the panel. Do not ask the API for offers that nobody can see.
   const bar = document.querySelector<HTMLElement>('.offer-bar');
   if (bar && getComputedStyle(bar).display !== 'none') fetch('/api/public/offers', { headers: { Accept: 'application/json' } })
     .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-    .then((list: ApiOffer[]) => renderOffers(document, list))
+    .then((list: ApiOffer[]) => {
+      renderOffers(document, list);
+      // The new cards have "Order for collection" links: hide them on a closed day.
+      return loadHours().then((hours) => applyHours(document, hours));
+    })
     .catch(() => {
       // Keep the built-in offers.
     });

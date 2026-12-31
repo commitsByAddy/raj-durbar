@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDate, formatTime, hoursNote, londonNow, slotsFor, toApiTime, validate, weekdayOf } from './booking';
+import { builtInHours, type Hours } from './hours';
 
 // Thursday 3 Dec 2026 (GMT, so UK time = UTC). Thu hours: 5:30–10:30 pm.
 const thuAt = (hh: number, mm = 0) => new Date(Date.UTC(2026, 11, 3, hh, mm));
@@ -27,6 +28,39 @@ describe('dates and times', () => {
     expect(hoursNote('2026-12-07')).toBe('Monday: open 5:30–10:30 pm. Last table at 9:30 pm.');
     expect(hoursNote('2026-12-05')).toBe('Saturday: open 5–11 pm. Last table at 10:00 pm.');
     expect(hoursNote('2026-12-06')).toBe('Sunday: open 5–10 pm. Last table at 9:00 pm.');
+  });
+});
+
+describe('special days', () => {
+  const hours: Hours = {
+    ...builtInHours,
+    special: [
+      { date: '2026-12-25', closed: true, opens: null, closes: null, note: 'Christmas Day' },
+      { date: '2026-12-24', closed: false, opens: '17:00', closes: '21:00', note: null },
+    ],
+  };
+
+  it('has no slots on a closed day, and says why', () => {
+    expect(slotsFor('2026-12-25', thuAt(9), hours)).toEqual([]);
+    expect(hoursNote('2026-12-25', hours)).toBe('Friday 25 December: closed (Christmas Day).');
+  });
+
+  it('uses the special hours of a day', () => {
+    expect(slotsFor('2026-12-24', thuAt(9), hours).map(formatTime)).toEqual([
+      '5:00 pm',
+      '5:30 pm',
+      '6:00 pm',
+      '6:30 pm',
+      '7:00 pm',
+      '7:30 pm',
+      '8:00 pm',
+    ]);
+    expect(hoursNote('2026-12-24', hours)).toBe('Thursday 24 December: special hours 5–9 pm. Last table at 8:00 pm.');
+  });
+
+  it('does not accept a booking on a closed day', () => {
+    const form = { date: '2026-12-25', time: 19 * 60, partySize: 2, name: 'Sam', email: 'a@b.co', phone: '07700 900123', notes: '', website: '' };
+    expect(validate(form, thuAt(9), hours).date).toBeDefined();
   });
 });
 

@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { site, bookHref, openingHours, lastOrdersMins } from '../data/site';
+import { site, bookHref, lastOrdersMins } from '../data/site';
+import { builtInHours, rangeText } from '../lib/hours';
 
-// Seven rows, Monday first, as in the design.
+// Seven rows, Monday first, as in the design. lib/hoursPage.ts puts in the API hours.
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dayNumber = (i: number) => (i + 1) % 7; // Monday = 1 … Sunday = 0
-const hoursOn = (n: number) =>
-  openingHours.find((h) => (h.dayNumbers as readonly number[]).includes(n))?.hours ?? 'Closed';
+const hoursOn = (n: number) => {
+  const day = builtInHours.week[n];
+  return day ? rangeText(day) : 'Closed';
+};
 ---
 
 <Base
@@ -59,8 +62,14 @@ const hoursOn = (n: number) =>
         </tbody>
       </table>
       <p class="hours__note">
-        Bank holidays: normal hours for that day of the week. Last orders {lastOrdersMins} minutes before closing.
+        Bank holidays: normal hours for that day of the week, unless the day is in "Special days". Last orders
+        <span data-last-orders>{lastOrdersMins}</span> minutes before closing.
       </p>
+      <div class="hours__special" data-special-list hidden>
+        <h3>Special days</h3>
+        <p class="hours__note">On these days the hours below replace the normal hours.</p>
+        <ul></ul>
+      </div>
     </section>
   </div>
 
@@ -109,7 +118,7 @@ const hoursOn = (n: number) =>
   <section class="cta on-accent show-phone" aria-label="Book or order">
     <div class="container cta__inner">
       <a class="btn btn--dark" href={bookHref}>Book a table</a>
-      <a class="btn cta__outline" href={site.orderUrl} rel="noopener">Order online</a>
+      <a class="btn cta__outline" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
     </div>
   </section>
 </Base>
@@ -235,6 +244,13 @@ const hoursOn = (n: number) =>
   .hours__note {
     color: var(--text-muted);
     font-size: 18px;
+  }
+  .hours__special h3 {
+    margin-block: 24px 8px;
+  }
+  .hours__special ul {
+    margin: 0;
+    padding-left: 1.2em;
   }
 
   .band {

@@ -179,6 +179,24 @@ button {
   padding-inline: var(--gutter);
 }
 
+/* Scripts hide things with the hidden attribute (for example "Order online"
+   on a closed day). Classes such as .btn set display, so make hidden win. */
+[hidden] {
+  display: none !important;
+}
+
+/* Shown on a closed day (lib/hoursPage.ts). */
+.closed-today {
+  margin: 0;
+  padding-block: 14px;
+  background: var(--bg-raised);
+  border-block: 1px solid var(--border);
+  color: var(--text);
+}
+.closed-today .container {
+  display: block;
+}
+
 .eyebrow {
   color: var(--accent);
   font-weight: 500;

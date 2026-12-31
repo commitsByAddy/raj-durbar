@@ -33,10 +33,25 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <a class="skip-link" href="#main">Skip to content</a>
     <OfferBar showOnPhone={offerBarOnPhone} />
     <Header current={current} />
+    <p class="closed-today" data-closed-today hidden role="status">
+      <span class="container"
+        >We're closed today<span data-closed-note></span>. You can still book a table for another day.</span
+      >
+    </p>
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer allergenText={allergenText} />
+
+    <script>
+      // Opening hours and special days come from the API, so staff changes
+      // show without a new deploy. On a closed day, this hides "Order online".
+      import { builtInHours, loadHours } from '../lib/hours';
+      import { applyHours } from '../lib/hoursPage';
+
+      applyHours(document, builtInHours);
+      loadHours().then((hours) => applyHours(document, hours));
+    </script>
 
     <script>
       // Open/close native <dialog>s. showModal() traps focus, closes on Esc,

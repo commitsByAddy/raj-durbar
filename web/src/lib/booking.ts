@@ -1,6 +1,8 @@
 // Booking rules from requirements 2.2. The API enforces the same rules
 // server-side; this copy only shapes what the form offers.
-import { hoursByDay, type DayHours } from '../data/site';
+import { builtInHours, hoursOn, noteText, rangeText, specialOn, weekdayOf, type Hours } from './hours';
+
+export { weekdayOf };
 
 export const MIN_NOTICE_MIN = 60;
 export const SLOT_STEP_MIN = 30;
@@ -33,23 +35,13 @@ export function londonNow(now: Date = new Date()): { date: string; minutes: numb
   };
 }
 
-/** Weekday (0 = Sunday) of a YYYY-MM-DD date. Calendar maths only, no time zone. */
-export function weekdayOf(isoDate: string): number {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-}
-
-export function hoursFor(isoDate: string): DayHours | undefined {
-  return hoursByDay[weekdayOf(isoDate)];
-}
-
 /**
  * Bookable start times (minutes after midnight) for a date: every 30 minutes
  * from opening, last one an hour before closing, and at least an hour from
- * now if the date is today. Past dates get none.
+ * now if the date is today. Past dates and closed days get none.
  */
-export function slotsFor(isoDate: string, now: Date = new Date()): number[] {
-  const hours = hoursFor(isoDate);
+export function slotsFor(isoDate: string, now: Date = new Date(), week: Hours = builtInHours): number[] {
+  const hours = hoursOn(week, isoDate);
   if (!hours) return [];
   const today = londonNow(now);
   if (isoDate < today.date) return [];
@@ -75,13 +67,18 @@ export function toApiTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-/** "Monday: open 5:30–10:30 pm. Last table at 9:30 pm." */
-export function hoursNote(isoDate: string): string {
-  const hours = hoursFor(isoDate);
-  if (!hours) return '';
-  const short = (min: number) => formatTime(min).replace(':00', '').replace(/ [ap]m$/, '');
+/**
+ * "Monday: open 5:30–10:30 pm. Last table at 9:30 pm." On a special day, the
+ * date and the staff's note: "Thursday 25 December: closed (Christmas Day)."
+ */
+export function hoursNote(isoDate: string, week: Hours = builtInHours): string {
+  const special = specialOn(week, isoDate);
+  const hours = hoursOn(week, isoDate);
+  const note = noteText(special);
+  const day = special ? formatDate(isoDate) : WEEKDAYS[weekdayOf(isoDate)];
+  if (!hours) return `${day}: closed${note}.`;
   const last = hours.close - LAST_TABLE_BEFORE_CLOSE_MIN;
-  return `${WEEKDAYS[weekdayOf(isoDate)]}: open ${short(hours.open)}–${short(hours.close)} pm. Last table at ${formatTime(last)}.`;
+  return `${day}: ${special ? 'special hours' : 'open'} ${rangeText(hours)}${note}. Last table at ${formatTime(last)}.`;
 }
 
 /** "Friday 5 December" */
@@ -114,13 +111,17 @@ export type FieldErrors = Partial<Record<'date' | 'time' | 'name' | 'email' | 'p
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Client-side checks; messages are written for the guest. */
-export function validate(form: Omit<BookingRequest, 'time'> & { time: number | null }, now: Date = new Date()): FieldErrors {
+export function validate(
+  form: Omit<BookingRequest, 'time'> & { time: number | null },
+  now: Date = new Date(),
+  hours: Hours = builtInHours,
+): FieldErrors {
   const errors: FieldErrors = {};
-  if (!form.date || slotsFor(form.date, now).length === 0) {
+  if (!form.date || slotsFor(form.date, now, hours).length === 0) {
     errors.date = 'Please choose a day we have tables for.';
   }
   if (form.time === null) errors.time = 'Please choose a time for your booking.';
-  else if (form.date && !slotsFor(form.date, now).includes(form.time)) {
+  else if (form.date && !slotsFor(form.date, now, hours).includes(form.time)) {
     errors.time = 'That time is no longer available. Please choose another.';
   }
   if (!form.name.trim()) errors.name = 'Please enter your name.';
