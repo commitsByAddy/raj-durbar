@@ -32,15 +32,12 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, pd, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    /** Spring's built-in problems keep their wording; add {@code message} like ours (see {@link Problems}). */
+    /** Spring's built-in problems keep their wording; add {@code instance} like ours (see {@link Problems}). */
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
             HttpStatusCode statusCode, WebRequest request) {
         ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
         if (response != null && response.getBody() instanceof ProblemDetail pd) {
-            if (pd.getProperties() == null || !pd.getProperties().containsKey("message")) {
-                pd.setProperty("message", pd.getDetail());
-            }
             ResponseEntity<ProblemDetail> withPath = Problems.respond(pd);
             return ResponseEntity.status(response.getStatusCode()).headers(response.getHeaders())
                     .contentType(MediaType.APPLICATION_PROBLEM_JSON).body(withPath.getBody());
