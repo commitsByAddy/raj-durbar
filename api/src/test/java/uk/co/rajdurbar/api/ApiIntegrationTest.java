@@ -204,10 +204,12 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/sign-in-needed")));
         mvc.perform(viaCloudFront(get("/api/public/nothing-here"), freshIp()))
                 .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(problem));
+                .andExpect(content().contentTypeCompatibleWith(problem))
+                .andExpect(jsonPath("$.message").doesNotExist());
         mvc.perform(viaCloudFront(delete("/api/bookings"), freshIp()))
                 .andExpect(status().isMethodNotAllowed())
-                .andExpect(content().contentTypeCompatibleWith(problem));
+                .andExpect(content().contentTypeCompatibleWith(problem))
+                .andExpect(jsonPath("$.message").doesNotExist());
     }
 
     @Test
