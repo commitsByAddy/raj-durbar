@@ -1,7 +1,8 @@
 // Booking rules from requirements 2.2. The API enforces the same rules
 // server-side; this copy only shapes what the form offers.
-import type { DayHours } from '../data/site';
-import { builtInHours, hoursOn, rangeText, specialOn, type Hours } from './hours';
+import { builtInHours, hoursOn, noteText, rangeText, specialOn, weekdayOf, type Hours } from './hours';
+
+export { weekdayOf };
 
 export const MIN_NOTICE_MIN = 60;
 export const SLOT_STEP_MIN = 30;
@@ -34,23 +35,13 @@ export function londonNow(now: Date = new Date()): { date: string; minutes: numb
   };
 }
 
-/** Weekday (0 = Sunday) of a YYYY-MM-DD date. Calendar maths only, no time zone. */
-export function weekdayOf(isoDate: string): number {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-}
-
-export function hoursFor(isoDate: string, hours: Hours = builtInHours): DayHours | null {
-  return hoursOn(hours, isoDate);
-}
-
 /**
  * Bookable start times (minutes after midnight) for a date: every 30 minutes
  * from opening, last one an hour before closing, and at least an hour from
  * now if the date is today. Past dates and closed days get none.
  */
 export function slotsFor(isoDate: string, now: Date = new Date(), week: Hours = builtInHours): number[] {
-  const hours = hoursFor(isoDate, week);
+  const hours = hoursOn(week, isoDate);
   if (!hours) return [];
   const today = londonNow(now);
   if (isoDate < today.date) return [];
@@ -82,8 +73,8 @@ export function toApiTime(minutes: number): string {
  */
 export function hoursNote(isoDate: string, week: Hours = builtInHours): string {
   const special = specialOn(week, isoDate);
-  const hours = hoursFor(isoDate, week);
-  const note = special?.note?.trim() ? ` (${special.note.trim()})` : '';
+  const hours = hoursOn(week, isoDate);
+  const note = noteText(special);
   const day = special ? formatDate(isoDate) : WEEKDAYS[weekdayOf(isoDate)];
   if (!hours) return `${day}: closed${note}.`;
   const last = hours.close - LAST_TABLE_BEFORE_CLOSE_MIN;

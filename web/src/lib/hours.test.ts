@@ -29,7 +29,8 @@ describe('hours', () => {
 
   it('reads the API week; a missing weekday is closed', () => {
     const hours = fromApi(api, []);
-    expect(hours.lastOrdersMins).toBe(45);
+    expect(hours.lastOrders).toBe('45');
+    expect(fromApi([...api.slice(1), { ...api[0], lastOrdersMins: 30 }], []).lastOrders).toBe('30–45');
     expect(hoursOn(hours, '2026-12-07')).toBeNull(); // Monday
     expect(weekRows(hours.week).map((r) => `${r.days} ${r.hours}`)).toEqual([
       'Mon Closed',
@@ -63,8 +64,12 @@ describe('applyHours', () => {
       <a href="https://order.example" data-order-online>Order online</a>
       <p data-closed-today hidden>We're closed today<span data-closed-note></span>.</p>
       <p data-today-hours><a href="/find-us">See opening hours</a></p>
+      <p data-every-evening>Open every evening</p>
       <div data-hours-list><p>old</p></div>
-      <table><tbody><tr data-day="1"><th>Monday</th><td>old</td></tr></tbody></table>
+      <table><tbody>
+        <tr data-day="1"><th>Monday</th><td>old</td></tr>
+        <tr data-day="5"><th>Friday</th><td>old</td></tr>
+      </tbody></table>
       <span data-last-orders>30</span>
       <div data-special-list hidden><ul></ul></div>`;
     return document;
@@ -77,6 +82,10 @@ describe('applyHours', () => {
     expect(doc.querySelector<HTMLElement>('[data-closed-today]')!.hidden).toBe(false);
     expect(doc.querySelector('[data-closed-today]')!.textContent).toBe("We're closed today (Christmas Day).");
     expect(doc.querySelector('[data-today-hours]')!.textContent).toBe('Closed today (Christmas Day)');
+    // Today's row in the week table shows the special day, the other rows the normal week.
+    expect(doc.querySelector('tr[data-day="5"] td')!.textContent).toBe('Closed (Christmas Day)');
+    expect(doc.querySelector('tr[data-day="1"] td')!.textContent).toBe('5:30–10:30 pm');
+    expect(doc.querySelector<HTMLElement>('[data-every-evening]')!.hidden).toBe(false);
   });
 
   it('lists the special days from today on, and nothing from the past', () => {
@@ -101,5 +110,6 @@ describe('applyHours', () => {
     expect(doc.querySelector('tr[data-day="1"] td')!.textContent).toBe('Closed');
     expect(doc.querySelector('[data-last-orders]')!.textContent).toBe('45');
     expect(doc.querySelector<HTMLElement>('[data-special-list]')!.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('[data-every-evening]')!.hidden).toBe(true); // Monday is closed
   });
 });

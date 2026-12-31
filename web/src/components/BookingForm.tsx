@@ -57,14 +57,16 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
   const today = londonNow().date;
   const slots = useMemo(() => slotsFor(date, new Date(), hours), [date, hours]);
 
-  // The hours from the API (special days included). If they close the chosen
-  // date, move to the next date that has tables.
+  // The hours from the API (special days included). If they close the first
+  // date, move to the next date that has tables. Do not move a date that the
+  // guest chose: the hours note tells them that the day is closed.
+  const dateChosen = useRef(false);
   useEffect(() => {
     let live = true;
     loadHours().then((h) => {
       if (!live) return;
       setHours(h);
-      setDate((d) => (slotsFor(d, new Date(), h).length ? d : firstBookableDate(h)));
+      if (!dateChosen.current) setDate((d) => (slotsFor(d, new Date(), h).length ? d : firstBookableDate(h)));
     });
     return () => {
       live = false;
@@ -198,7 +200,10 @@ export default function BookingForm({ phoneDisplay, phoneHref }: Props) {
             required
             min={today}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              dateChosen.current = true;
+              setDate(e.target.value);
+            }}
             aria-invalid={errors.date ? true : undefined}
             aria-describedby={describedBy('date')}
           />

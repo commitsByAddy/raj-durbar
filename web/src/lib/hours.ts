@@ -16,12 +16,13 @@ export type Special = {
   note: string | null;
 };
 
-export type Hours = { week: Week; special: Special[]; lastOrdersMins: number };
+/** {@code lastOrders}: minutes before closing, for example "30", or "30–45" if the days are not the same. */
+export type Hours = { week: Week; special: Special[]; lastOrders: string };
 
 /** A day as GET /api/public/hours gives it. Closed weekdays are not in the list. */
 export type ApiDay = { dayOfWeek: number; opens: string; closes: string; lastOrdersMins: number };
 
-export const builtInHours: Hours = { week: hoursByDay, special: [], lastOrdersMins };
+export const builtInHours: Hours = { week: hoursByDay, special: [], lastOrders: String(lastOrdersMins) };
 
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -37,22 +38,28 @@ export function minutes(hhmm: string): number {
  * probably a fault than a fact. To close for a holiday, staff use special hours.
  */
 export function fromApi(days: ApiDay[] | null, special: Special[] | null): Hours {
+  if (!days?.length) return { ...builtInHours, special: special ?? [] };
   const week: Week = {};
-  for (const d of days ?? []) week[d.dayOfWeek] = { open: minutes(d.opens), close: minutes(d.closes) };
-  return {
-    week: days?.length ? week : builtInHours.week,
-    special: special ?? [],
-    lastOrdersMins: days?.[0]?.lastOrdersMins ?? builtInHours.lastOrdersMins,
-  };
+  for (const d of days) week[d.dayOfWeek] = { open: minutes(d.opens), close: minutes(d.closes) };
+  const lo = Math.min(...days.map((d) => d.lastOrdersMins));
+  const hi = Math.max(...days.map((d) => d.lastOrdersMins));
+  return { week, special: special ?? [], lastOrders: lo === hi ? String(lo) : `${lo}–${hi}` };
 }
 
-function weekdayOf(isoDate: string): number {
+/** Weekday (0 = Sunday) of a YYYY-MM-DD date. Calendar maths only, no time zone. */
+export function weekdayOf(isoDate: string): number {
   const [y, m, d] = isoDate.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 export function specialOn(hours: Hours, isoDate: string): Special | undefined {
   return hours.special.find((s) => s.date === isoDate);
+}
+
+/** The staff's note for a special day, as " (Christmas Day)". Empty if there is no note. */
+export function noteText(special: Special | undefined): string {
+  const note = special?.note?.trim();
+  return note ? ` (${note})` : '';
 }
 
 /** The hours of one date: its special hours if it has them, otherwise its weekday's. Null when closed. */
