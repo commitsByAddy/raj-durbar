@@ -24,6 +24,12 @@ public enum StaffRole {
                 .orElseThrow(() -> new IllegalStateException("No staff role: the request did not pass StaffAuthInterceptor"));
     }
 
+    /** True if the current request is signed in with {@code role}. False if it has no role. */
+    public static boolean is(StaffRole role) {
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        return request != null && request.getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) == role;
+    }
+
     /** "Admin", "Staff": how the staff screen shows it. */
     public String label() {
         return this == ADMIN ? "Admin" : "Staff";

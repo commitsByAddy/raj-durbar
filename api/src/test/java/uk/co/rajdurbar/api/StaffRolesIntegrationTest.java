@@ -108,12 +108,15 @@ class StaffRolesIntegrationTest {
                 .andExpect(status().isNotFound());
         as(staff, post("/api/staff/menu-items:reorder"), "{}").andExpect(status().isNotFound());
 
-        // A booking that Staff add shows "by Staff", and the Admin history has it.
+        // A booking that Staff add: Staff see what changed but not which login
+        // (so they never see the word Admin); the Admin sees "by Staff".
         as(staff, post("/api/staff/bookings"), """
                 {"date":"2026-12-12","time":"19:00","partySize":2,"name":"Phone Guest","phone":"07700 900300"}""")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.booking.lastChange.by", is("Staff")))
+                .andExpect(jsonPath("$.booking.lastChange.by").doesNotExist())
                 .andExpect(jsonPath("$.booking.lastChange.action", is("ADDED")));
+        as(admin, get("/api/staff/bookings").param("date", "2026-12-12"), null)
+                .andExpect(jsonPath("$.bookings[0].lastChange.by", is("Staff")));
         as(admin, get("/api/staff/activity"), null)
                 .andExpect(jsonPath("$.activity[*].summary", hasItem("Staff password changed")))
                 .andExpect(jsonPath("$.activity[0].by", is("Staff")));

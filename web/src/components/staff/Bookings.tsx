@@ -13,6 +13,7 @@ import {
   addDays,
   byTime,
   isActive,
+  lastChangeText,
   matches,
   shortDay,
   staffApi,
@@ -395,6 +396,7 @@ function Card({ booking: b, showDay, isNew, onEdit, onDecide, onChange }: CardPr
           {b.partySize >= 7 && <span className="staff-flag">Large table</span>}
         </p>
         {b.notes && <p className="staff-notes">{b.notes}</p>}
+        {b.lastChange && <p className="staff-changed">{lastChangeText(b.lastChange)}</p>}
       </div>
       {!b.anonymised && (
         <div className="staff-booking__actions">
