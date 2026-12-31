@@ -22,7 +22,7 @@ import { menu } from '../data/menu';
         </p>
       </div>
       <div class="menu-hero__actions">
-        <a class="btn btn--primary" href={site.orderUrl} rel="noopener">Order online</a>
+        <a class="btn btn--primary" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
         <!-- "Download menu (PDF)" from the design goes here once there's a PDF. -->
       </div>
     </div>
@@ -93,7 +93,7 @@ import { menu } from '../data/menu';
         <p class="hide-phone">Order online for collection or delivery, or give us a call.</p>
       </div>
       <div class="ready__actions">
-        <a class="btn btn--dark" href={site.orderUrl} rel="noopener">Order online</a>
+        <a class="btn btn--dark" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
         <a class="btn ready__call" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
       </div>
     </div>

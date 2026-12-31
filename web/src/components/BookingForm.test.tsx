@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BookingForm from './BookingForm';
+import type { Hours } from '../lib/hours';
+
+// The tests below count the calls to fetch, so the hours do not come from fetch.
+// A test sets apiHours to give the form other hours than the built-in ones.
+let apiHours: Hours | null = null;
+vi.mock('../lib/hours', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../lib/hours')>();
+  return { ...real, loadHours: () => Promise.resolve(apiHours ?? real.builtInHours) };
+});
 
 // Thursday 3 Dec 2026, 9 am UK time: today's slots run 5:30–9:30 pm.
 const NOW = new Date(Date.UTC(2026, 11, 3, 9, 0));
@@ -28,9 +37,21 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  apiHours = null;
 });
 
 describe('BookingForm', () => {
+  it('moves to the next open day when the API hours close today', async () => {
+    const { builtInHours } = await import('../lib/hours');
+    apiHours = {
+      ...builtInHours,
+      special: [{ date: '2026-12-03', closed: true, opens: null, closes: null, note: 'Staff party' }],
+    };
+    setup();
+    expect(await screen.findByText('Friday: open 5–11 pm. Last table at 10:00 pm.')).toBeTruthy();
+    expect(screen.getByLabelText('Date')).toHaveProperty('value', '2026-12-04');
+  });
+
   it("offers today's slots with the hours note and starts at 2 guests", () => {
     setup();
     expect(screen.getByLabelText('Date')).toHaveProperty('value', '2026-12-03');

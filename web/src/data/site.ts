@@ -48,13 +48,6 @@ export const hoursByDay: Record<number, DayHours> = {
   6: { open: 17 * 60, close: 23 * 60 },
 };
 
-// Display order and grouping from the design.
-export const openingHours = [
-  { days: 'Fri & Sat', hours: '5–11 pm', dayNumbers: [5, 6] },
-  { days: 'Sun', hours: '5–10 pm', dayNumbers: [0] },
-  { days: 'Mon–Thu', hours: '5:30–10:30 pm', dayNumbers: [1, 2, 3, 4] },
-] as const;
-
 export const offerBar = {
   title: '10% off every collection order',
   subline: "Every day, no code needed · plus this week's eat-in deal",

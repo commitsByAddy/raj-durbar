@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { nav, site, bookHref, openingHours } from '../data/site';
+import { nav, site, bookHref } from '../data/site';
 
 interface Props {
   /** Path of the current page, e.g. "/menu", to mark the active link. */
@@ -9,7 +9,6 @@ interface Props {
 const { current = '/' } = Astro.props;
 const isCurrent = (href: string) => current === href;
 const phoneNav = [{ href: '/', label: 'Home', phoneLabel: 'Home' }, nav[0], { href: bookHref, label: 'Book a table', phoneLabel: 'Book a table' }, nav[1], nav[2]];
-const hoursJson = JSON.stringify(openingHours.map((h) => ({ d: h.dayNumbers, h: h.hours })));
 ---
 
 <header class="site-header">
@@ -39,7 +38,7 @@ const hoursJson = JSON.stringify(openingHours.map((h) => ({ d: h.dayNumbers, h: 
       >
         Book a table
       </a>
-      <a class="btn btn--primary btn--sm" href={site.orderUrl} rel="noopener">Order online</a>
+      <a class="btn btn--primary btn--sm" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
     </div>
 
     <div class="phone-actions">
@@ -71,31 +70,20 @@ const hoursJson = JSON.stringify(openingHours.map((h) => ({ d: h.dayNumbers, h: 
     }
   </nav>
   <div class="phone-menu__buttons">
-    <a class="btn btn--primary btn--block" href={site.orderUrl} rel="noopener">Order online</a>
+    <a class="btn btn--primary btn--block" href={site.orderUrl} rel="noopener" data-order-online>Order online</a>
     <a class="btn btn--outline-accent btn--block" href={site.phone.href}>
       <Icon name="phone" /> Call {site.phone.display}
     </a>
   </div>
   <div class="phone-menu__today">
     <p class="phone-menu__label">Open today</p>
-    <p class="phone-menu__hours" data-today-hours data-hours={hoursJson}>
+    <!-- Without JS the "See opening hours" link stays (lib/hoursPage.ts). -->
+    <p class="phone-menu__hours" data-today-hours>
       <a href="/find-us">See opening hours</a>
     </p>
     <p class="phone-menu__address">{site.address.oneLine}</p>
   </div>
 </dialog>
-
-<script>
-  // Today's hours in UK time. Without JS the "See opening hours" link stays.
-  const el = document.querySelector<HTMLElement>('[data-today-hours]');
-  if (el?.dataset.hours) {
-    const rows: { d: number[]; h: string }[] = JSON.parse(el.dataset.hours);
-    const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'Europe/London' }).format(new Date());
-    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
-    const today = rows.find((r) => r.d.includes(day));
-    if (today) el.textContent = today.h;
-  }
-</script>
 
 <style>
   .site-header__inner {

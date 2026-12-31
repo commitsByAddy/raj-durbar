@@ -37,7 +37,7 @@ const { showOnPhone = false } = Astro.props;
         <p>{o.body}</p>
         {o.style === 'accent' ? (
           <div class="offer-card__actions">
-            <a class="btn btn--dark" href={site.orderUrl} rel="noopener">
+            <a class="btn btn--dark" href={site.orderUrl} rel="noopener" data-order-online>
               Order for collection
             </a>
             <a class="btn btn--outline offer-card__call" href={site.phone.href}>
@@ -61,7 +61,7 @@ const { showOnPhone = false } = Astro.props;
       <p data-f="body"></p>
       <p class="offer-card__terms" data-f="terms"></p>
       <div class="offer-card__actions">
-        <a class="btn btn--dark" href={site.orderUrl} rel="noopener">Order for collection</a>
+        <a class="btn btn--dark" href={site.orderUrl} rel="noopener" data-order-online>Order for collection</a>
         <a class="btn btn--outline offer-card__call" href={site.phone.href}><Icon name="phone" /> Call {site.phone.display}</a>
       </div>
     </section>
