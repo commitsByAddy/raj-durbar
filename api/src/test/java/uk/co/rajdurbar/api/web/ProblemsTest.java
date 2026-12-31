@@ -28,6 +28,6 @@ class ProblemsTest {
         assertThat(body.get("status").asInt()).isEqualTo(429);
         assertThat(body.get("detail").asString()).isEqualTo("Say \"hi\"\\n\u0001");
         assertThat(body.get("instance").asString()).isEqualTo("/api/bookings");
-        assertThat(body.get("message").asString()).isEqualTo(body.get("detail").asString());
+        assertThat(body.has("message")).isFalse();
     }
 }

@@ -148,7 +148,8 @@ class StaffBookingControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type", is("https://rajdurbar.co.uk/problems/changed-elsewhere")))
-                .andExpect(jsonPath("$.message", is("This booking was just changed on another device. Please refresh and try again.")));
+                .andExpect(jsonPath("$.detail").exists())
+                .andExpect(jsonPath("$.message").doesNotExist());
     }
 
     @Test

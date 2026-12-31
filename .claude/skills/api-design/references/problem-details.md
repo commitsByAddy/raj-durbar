@@ -27,7 +27,7 @@ Content-Type: application/problem+json
 | `status` | Same as the HTTP status. |
 | `detail` | This occurrence, for a human: plain English, what to do next. No internals. |
 | `instance` | The request path. Spring does **not** fill it in; `Problems.respond` sets it from the current request. |
-| extensions | Any other member. Ours: `errors` (field → message), and `message` (= `detail`) for now; see the end of this file. |
+| extensions | Any other member. Ours: `errors` (field → message). |
 
 ## Our problem types
 
@@ -48,7 +48,7 @@ Keep this list short; add a type only when a client needs to tell it apart.
 | `about:blank` | 500 | Internal Server Error | nothing else; details only in the log |
 
 Spring's own errors (unknown path 404, wrong method 405, wrong media type 415)
-keep Spring's `about:blank` problems; `ApiErrors` adds `instance` and `message`.
+keep Spring's `about:blank` problems; `ApiErrors` adds `instance`.
 
 ## Spring code
 
@@ -68,11 +68,3 @@ It's all in `api/src/main/java/uk/co/rajdurbar/api/web/`:
 ```
 
 Assert `type` and the field keys, not the English wording, unless the wording is the point of the test.
-
-## The `message` member (temporary)
-
-Before RFC 9457 the API sent `{"message": "..."}`. Every problem still carries
-`message` (same text as `detail`) so a browser tab loaded before the switch
-shows the right text. The website reads `detail` first (`BookingForm.tsx`).
-Once that website has been live for a day, remove `message` from `Problems`
-and `ApiErrors`, and drop the `message` assertions in tests.

@@ -17,10 +17,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * Every error body in this API: RFC 9457 problem details
  * ({@code application/problem+json}). Types and wording rules are in
  * {@code .claude/skills/api-design/references/problem-details.md}.
- *
- * <p>Each body also carries {@code message} (same text as {@code detail}) so a
- * website tab loaded before this change still shows the right text. Remove it
- * once a deploy of the website that reads {@code detail} has been live a day.
  */
 public final class Problems {
 
@@ -73,7 +69,6 @@ public final class Problems {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setType(URI.create(BASE + type));
         pd.setTitle(title);
-        pd.setProperty("message", detail);
         return pd;
     }
 
@@ -97,7 +92,7 @@ public final class Problems {
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"type\":" + json(BASE + type) + ",\"title\":" + json(title)
                 + ",\"status\":" + status.value() + ",\"detail\":" + json(detail)
-                + ",\"instance\":" + json(RequestPaths.of(request)) + ",\"message\":" + json(detail) + "}");
+                + ",\"instance\":" + json(RequestPaths.of(request)) + "}");
     }
 
     /** A JSON string literal. */
